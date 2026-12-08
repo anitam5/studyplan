@@ -344,6 +344,7 @@
   function subjectFor(id) { return state.subjects.find((subject) => subject.id === id); }
   function taskFor(id) { return state.tasks.find((task) => task.id === id); }
   function minutesOf(time) { const [hours, minutes] = time.split(":").map(Number); return hours * 60 + minutes; }
+  function roundUpToFive(value) { return Math.ceil(value / 5) * 5; }
   function timeLabel(value) { return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`; }
   function formatWeekRange(startDate) {
     const endDate = addDays(startDate, 6);
@@ -719,7 +720,7 @@
         if (!task) return;
         weeklyMinutes += session.minutes;
         weeklyCount += 1;
-        const card = document.createElement("div");
+        const card = document.createElement("article");
         card.className = `session-card${session.completed ? " completed" : ""}`;
         const time = document.createElement("span");
         time.className = "session-time";
@@ -730,7 +731,13 @@
         const subject = document.createElement("span");
         subject.className = "session-subject";
         subject.textContent = subjectFor(task.subjectId)?.name || "Nauka";
-        card.append(time, title, subject);
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "session-open";
+        open.setAttribute("aria-label", `Otwórz sesję: ${task.title}`);
+        open.append(time, title, subject);
+        open.addEventListener("click", () => openSessionDetails(session.id));
+        card.append(open);
         const actions = document.createElement("div");
         actions.className = "session-actions";
         const complete = document.createElement("button");
@@ -770,6 +777,26 @@
       : planView === "month"
         ? monthFormatter.format(selectedDate).toLocaleUpperCase("pl-PL")
         : `TYDZIEŃ ${formatter.format(weekStart).toLocaleUpperCase("pl-PL")} – ${formatter.format(lastDate).toLocaleUpperCase("pl-PL")}`;
+  }
+
+  function openSessionDetails(sessionId) {
+    const session = state.sessions.find((item) => item.id === sessionId);
+    const task = session && taskFor(session.taskId);
+    if (!session || !task) return;
+    const date = new Intl.DateTimeFormat("pl-PL", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      year: "numeric"
+    }).format(dateFromKey(session.date));
+    $("#sessionDetailsTopic").textContent = task.title;
+    $("#sessionDetailsChapter").textContent = task.chapterTitle || "";
+    $("#sessionDetailsChapterRow").hidden = !task.chapterTitle;
+    $("#sessionDetailsSubject").textContent = subjectFor(task.subjectId)?.name || "Nauka";
+    $("#sessionDetailsDate").textContent = date;
+    $("#sessionDetailsTime").textContent = `${timeLabel(session.start)}–${timeLabel(session.end)} (${session.minutes} min)`;
+    $("#sessionDetailsStatus").textContent = session.completed ? "Ukończona" : "Zaplanowana";
+    $("#sessionDetailsDialog").showModal();
   }
 
   function renderChat() {
@@ -1206,15 +1233,19 @@
       reservedByDate.get(session.date).push([session.start, session.end]);
     });
     const remaining = new Map();
-    state.tasks.forEach((task) => remaining.set(task.id, taskIsComplete(task) ? 0 : Math.max(0, task.duration - completedMinutes(task.id))));
+    state.tasks.forEach((task) => {
+      const minutes = Math.max(0, task.duration - completedMinutes(task.id));
+      remaining.set(task.id, taskIsComplete(task) ? 0 : Math.ceil(minutes / 5) * 5);
+    });
     const pending = state.tasks.filter((task) => !taskIsComplete(task) && (remaining.get(task.id) || 0) > 0);
     pending.sort((a, b) =>
       priorityRank(b.priority) - priorityRank(a.priority) ||
-      (a.chapterTitle || "").localeCompare(b.chapterTitle || "", "pl") ||
       (a.topicOrder || 0) - (b.topicOrder || 0) ||
+      (a.chapterTitle || "").localeCompare(b.chapterTitle || "", "pl") ||
       a.title.localeCompare(b.title, "pl")
     );
     const generated = [];
+    let lastScheduledIndex = -1;
     const startDate = dateFromKey(today);
     const assessmentDeadlines = pending
       .filter((task) => ASSESSMENT_LABELS[task.assessmentType] && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate || ""))
@@ -1239,9 +1270,10 @@
         if (key === today) {
           slotStart = Math.max(slotStart, Math.ceil(currentMinutes / 60) * 60);
         }
+        slotStart = roundUpToFive(slotStart);
         while (slotStart < end) {
           const slotEnd = Math.min(slotStart + 50, end);
-          if (slotEnd > slotStart && !busy.some(([busyStart, busyEnd]) => slotStart < busyEnd + 10 && slotEnd + 10 > busyStart)) return true;
+          if (slotEnd - slotStart >= 5 && !busy.some(([busyStart, busyEnd]) => slotStart < busyEnd + 10 && slotEnd + 10 > busyStart)) return true;
           slotStart += 60;
         }
         return false;
@@ -1260,7 +1292,8 @@
       if (!assessmentDailyTargets.has(taskDay)) {
         const remainingDays = assessmentDaysByTask.get(task.id)
           .filter((studyDay) => studyDay >= key && hasAvailableSlot(studyDay, dateFromKey(studyDay))).length;
-        assessmentDailyTargets.set(taskDay, Math.ceil(remaining.get(task.id) / Math.max(remainingDays, 1)));
+        const dailyMinutes = Math.ceil(remaining.get(task.id) / Math.max(remainingDays, 1));
+        assessmentDailyTargets.set(taskDay, Math.ceil(dailyMinutes / 5) * 5);
       }
       return assessmentDailyTargets.get(taskDay) - (assessmentMinutesByDay.get(taskDay) || 0);
     };
@@ -1280,10 +1313,11 @@
         if (key === today) {
           slotStart = Math.max(slotStart, Math.ceil(currentMinutes / 60) * 60);
         }
+        slotStart = roundUpToFive(slotStart);
         while (slotStart < end) {
           const slotEnd = Math.min(slotStart + 50, end);
           const conflict = busy.some(([busyStart, busyEnd]) => slotStart < busyEnd + 10 && slotEnd + 10 > busyStart);
-          if (slotEnd > slotStart && !conflict) {
+          if (slotEnd - slotStart >= 5 && !conflict) {
             const eligible = pending.filter((task) => {
               if ((remaining.get(task.id) || 0) <= 0) return false;
               if (ASSESSMENT_LABELS[task.assessmentType] && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate || "")) {
@@ -1292,10 +1326,17 @@
               return key <= generalEnd;
             });
             if (!eligible.length) break;
-            const task = eligible.find((candidate) => !dayTasks.has(candidate.id)) || eligible[0];
+            const tasksForToday = eligible.filter((candidate) => !dayTasks.has(candidate.id));
+            const rotationPool = tasksForToday.length ? tasksForToday : eligible;
+            const task = rotationPool.find((candidate) => pending.indexOf(candidate) > lastScheduledIndex) || rotationPool[0];
+            lastScheduledIndex = pending.indexOf(task);
             const isAssessment = assessmentDaysByTask.has(task.id);
             const dailyTarget = isAssessment ? remainingAssessmentMinutesToday(task, key) : remaining.get(task.id);
-            const duration = Math.min(slotEnd - slotStart, remaining.get(task.id), dailyTarget);
+            const duration = Math.floor(Math.min(slotEnd - slotStart, remaining.get(task.id), dailyTarget) / 5) * 5;
+            if (duration < 5) {
+              slotStart += 60;
+              continue;
+            }
             generated.push({ id: makeId(), taskId: task.id, date: key, start: slotStart, end: slotStart + duration, minutes: duration, completed: false });
             remaining.set(task.id, remaining.get(task.id) - duration);
             if (isAssessment) {
@@ -1519,8 +1560,8 @@
       return;
     }
     const duration = DIFFICULTY_DURATIONS[difficulty];
-    if (topics.length > duration) {
-      showToast("Wpisz tematy osobno; liczba tematów nie może przekraczać minut nauki wyznaczonych przez poziom trudności.");
+    if (topics.length > duration / 5) {
+      showToast(`Każdy temat potrzebuje co najmniej 5 min. Przy tym poziomie trudności możesz dodać maksymalnie ${duration / 5} tematów.`);
       $("#taskTopics").focus();
       return;
     }
@@ -1528,8 +1569,8 @@
     try {
       const chapterId = makeId();
       const chapterPhotoIds = await storePhotos(files);
-      const topicDuration = Math.floor(duration / topics.length);
-      const extraMinutes = duration % topics.length;
+      const topicDuration = Math.floor(duration / topics.length / 5) * 5;
+      const extraTopicCount = (duration - topicDuration * topics.length) / 5;
       const newTasks = topics.map((topic, topicOrder) => ({
         id: makeId(),
         title: topic,
@@ -1538,7 +1579,7 @@
         topicOrder,
         subjectId,
         difficulty,
-        duration: topicDuration + (topicOrder < extraMinutes ? 1 : 0),
+        duration: topicDuration + (topicOrder < extraTopicCount ? 5 : 0),
         priority: $("#taskPriority").value,
         assessmentType,
         dueDate,
@@ -1776,6 +1817,10 @@
   $("#taskPhotoDialog").addEventListener("click", (event) => {
     if (event.target === $("#taskPhotoDialog")) $("#taskPhotoDialog").close();
   });
+  $("#closeSessionDetails").addEventListener("click", () => $("#sessionDetailsDialog").close());
+  $("#sessionDetailsDialog").addEventListener("click", (event) => {
+    if (event.target === $("#sessionDetailsDialog")) $("#sessionDetailsDialog").close();
+  });
   $("#mobileNavToggle").addEventListener("click", () => {
     setMobileNavOpen(!document.body.classList.contains("mobile-nav-open"));
   });
@@ -1874,6 +1919,9 @@
   setInterval(applyArchiveRetention, 60 * 1000);
   switchView("dashboard");
   initializeOnboarding();
+  if (state.sessions.some((session) => !session.completed && [session.start, session.end, session.minutes].some((value) => !Number.isFinite(value) || value % 5 !== 0))) {
+    createPlan(true);
+  }
   if (state.generated && !state.sessions.some((session) => taskFor(session.taskId) && !session.completed) && state.tasks.some((task) => !taskIsComplete(task))) {
     $("#planMessage").textContent = "Nie ma już sesji w planie. Kliknij „Odśwież plan”, aby znaleźć wolne terminy przed terminami testów.";
   }
