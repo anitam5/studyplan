@@ -764,6 +764,31 @@
     state.currentChat.messages.forEach((message) => addChatMessage(message.role, message.text, message.mood || "idle"));
   }
 
+  function cleanAssistantFormatting(text) {
+    return String(text)
+      .replace(/\\([*_#`])/g, "$1")
+      .replace(/```[\w+-]*\s*/g, "")
+      .replace(/```/g, "")
+      .replace(/\$\$([\s\S]*?)\$\$/g, "$1")
+      .replace(/\$([^$\n]+)\$/g, "$1")
+      .replace(/\\\(([\s\S]*?)\\\)/g, "$1")
+      .replace(/\\\[([\s\S]*?)\\\]/g, "$1")
+      .replace(/\\frac\s*\{([^{}]+)\}\s*\{([^{}]+)\}/g, "$1/$2")
+      .replace(/\\(?:left|right)\b/g, "")
+      .replace(/\\(?:mathrm|text)\{([^{}]*)\}/g, "$1")
+      .replace(/\\[,;!]/g, " ")
+      .replace(/\*\*([^*\n]+)\*\*/g, "$1")
+      .replace(/__([^_\n]+)__/g, "$1")
+      .replace(/\*([^*\n]+)\*/g, "$1")
+      .replace(/_([^_\n]+)_/g, "$1")
+      .replace(/`([^`\n]+)`/g, "$1")
+      .replace(/^ {0,3}#{1,6}\s+/gm, "")
+      .replace(/^(\s*)[-+*]\s+/gm, "$1• ")
+      .replace(/^ {0,3}>\s?/gm, "")
+      .replace(/\n{3,}/g, "\n\n")
+      .trim();
+  }
+
   function renderArchive() {
     if (pruneExpiredConversations()) saveState();
     const list = $("#archiveList");
@@ -818,7 +843,7 @@
       const speaker = document.createElement("strong");
       speaker.textContent = message.role === "assistant" ? "Eduo" : "Ty";
       const text = document.createElement("p");
-      text.textContent = message.text;
+      text.textContent = message.role === "assistant" ? cleanAssistantFormatting(message.text) : message.text;
       bubble.append(speaker, text);
       transcript.append(bubble);
     });
@@ -1073,7 +1098,7 @@
     speaker.className = "chat-speaker";
     speaker.textContent = role === "assistant" ? "Eduo" : "Ty";
     const content = document.createElement("p");
-    content.textContent = text;
+    content.textContent = role === "assistant" ? cleanAssistantFormatting(text) : text;
     copy.append(speaker, content);
     bubble.append(copy);
     messages.append(bubble);
