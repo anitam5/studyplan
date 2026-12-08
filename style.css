@@ -2042,3 +2042,21 @@ h1 { color: #352217; font-size: clamp(34px, 3.2vw, 46px); line-height: 1.15; }
 .task-chapter { color: #8a6746; }
 body.device-mobile .task-form textarea { min-height: 125px; font-size: 16px; }
 body.device-mobile .task-topics-help { font-size: 13px; }
+
+
+/* Clickable session cards and centered session details. */
+.session-open { display: block; width: 100%; margin: 0; padding: 0; border: 0; background: transparent; color: inherit; text-align: left; font: inherit; cursor: pointer; }
+.session-open:focus-visible { outline: 3px solid #d96522; outline-offset: 3px; border-radius: 6px; }
+.session-details-dialog { width: min(440px, calc(100vw - 32px)); max-width: none; max-height: calc(100dvh - 32px); margin: auto; padding: 24px; border: 1px solid #ead8c4; border-radius: 20px; background: #fffaf3; color: #302318; box-shadow: 0 18px 60px rgba(48, 40, 33, .3); }
+.session-details-dialog::backdrop { background: rgba(35, 25, 18, .62); backdrop-filter: blur(3px); }
+.session-details-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+.session-details-header .eyebrow { margin: 0 0 5px; color: #8a5728; }
+.session-details-header h2 { margin: 0; font-size: 21px; }
+.session-details-close { flex: 0 0 auto; width: 36px; height: 36px; border: 1px solid #ead8c4; border-radius: 50%; background: #fff; color: #75462f; font-size: 24px; line-height: 1; cursor: pointer; }
+.session-details-topic { margin: 0 0 18px; padding: 15px; border-radius: 13px; background: #fff0df; color: #59351d; font-size: 18px; font-weight: 800; line-height: 1.4; overflow-wrap: anywhere; }
+.session-details-list { display: grid; gap: 12px; margin: 0; }
+.session-details-list > div { display: grid; grid-template-columns: minmax(100px, .7fr) minmax(0, 1fr); gap: 12px; padding-bottom: 10px; border-bottom: 1px solid #ead9c7; }
+.session-details-list dt { color: #725b47; font-size: 13px; font-weight: 700; }
+.session-details-list dd { margin: 0; color: #302318; font-size: 14px; font-weight: 700; overflow-wrap: anywhere; }
+.session-details-actions { display: flex; justify-content: flex-end; margin-top: 20px; }
+@media (max-width: 580px) { .session-details-dialog { padding: 19px; } .session-details-list > div { grid-template-columns: 1fr; gap: 4px; } }
