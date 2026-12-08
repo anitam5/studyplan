@@ -1541,7 +1541,12 @@
     } catch (error) {
       console.error("Nie udało się uzyskać odpowiedzi Eduo.", error);
       renderChat();
-      addChatMessage("assistant", `${error.message} Sprawdź, czy aplikacja jest wdrożona i czy skonfigurowano sekret klucza API.`, "thinking");
+      const errorMessage = error instanceof TypeError
+        ? "Nie udało się połączyć z serwerem Eduo. Sprawdź połączenie internetowe i spróbuj ponownie."
+        : error instanceof Error
+          ? error.message
+          : "Nie udało się uzyskać odpowiedzi. Spróbuj ponownie.";
+      addChatMessage("assistant", errorMessage, "thinking");
       setMascotMood("thinking", 1800);
     } finally {
       chatRequestPending = false;
