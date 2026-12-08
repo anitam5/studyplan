@@ -15,6 +15,8 @@
   const DAY_FULL_NAMES = ["poniedziałek", "wtorek", "środa", "czwartek", "piątek", "sobota", "niedziela"];
   const PRIORITY_LABELS = { low: "Niski", medium: "Normalny", high: "Wysoki" };
   const ASSESSMENT_LABELS = { quiz: "Kartkówka", test: "Sprawdzian", exam: "Egzamin", "written-work": "Praca pisemna" };
+  const DIFFICULTY_DURATIONS = { easy: 180, medium: 300, hard: 480, "very-hard": 720 };
+  const DIFFICULTY_LABELS = { easy: "Łatwe", medium: "Średnie", hard: "Trudne", "very-hard": "Bardzo trudne" };
   const TOPICS = [
     { keys: ["ulamki", "ułamek", "ulamek", "licznik", "mianownik"], title: "Ułamki zwykłe", explain: "Ułamek zapisuje część całości. Licznik (na górze) mówi, ile części bierzemy, a mianownik (na dole) — na ile równych części podzielono całość.", analogy: "Wyobraź sobie pizzę podzieloną na 8 kawałków. Jeśli zjemy 3 kawałki, zjemy 3/8 pizzy.", example: "Przy dodawaniu 1/4 + 2/4 mianownik zostaje ten sam, a liczniki dodajemy: 3/4.", quiz: "Ile to 2/5 + 1/5? Spróbuj samodzielnie, zanim sprawdzisz wynik." },
     { keys: ["rownani", "równani", "x =", "niewiadom", "równanie"], title: "Równania", explain: "Równanie to zagadka z liczbą ukrytą pod literą. Obie strony znaku „=” muszą mieć tę samą wartość. Żeby znaleźć niewiadomą, wykonuj to samo działanie po obu stronach.", analogy: "Wyobraź sobie wagę: jeśli zdejmiesz 3 kg z lewej szalki, zdejmij też 3 kg z prawej, żeby równowaga została.", example: "x + 3 = 8. Odejmij 3 po obu stronach: x = 8 − 3, więc x = 5.", quiz: "Spróbuj rozwiązać: x + 6 = 14. Jakie działanie wykonasz po obu stronach?" },
@@ -300,8 +302,11 @@
           const legacyWeek = firstSession
             ? dateKey(mondayOf(dateFromKey(firstSession)))
             : task.due && /^\d{4}-\d{2}-\d{2}$/.test(task.due) ? dateKey(mondayOf(dateFromKey(task.due))) : dateKey(weekStart);
+          const difficulty = Object.prototype.hasOwnProperty.call(DIFFICULTY_DURATIONS, task.difficulty) ? task.difficulty : "";
           return {
             ...task,
+            difficulty,
+            duration: difficulty ? DIFFICULTY_DURATIONS[difficulty] : task.duration,
             completed: Boolean(task.completed),
             assessmentType: ASSESSMENT_LABELS[task.assessmentType] ? task.assessmentType : "",
             dueDate: typeof task.dueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate) ? task.dueDate : "",
@@ -338,8 +343,6 @@
   function taskFor(id) { return state.tasks.find((task) => task.id === id); }
   function minutesOf(time) { const [hours, minutes] = time.split(":").map(Number); return hours * 60 + minutes; }
   function timeLabel(value) { return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`; }
-  function weekKey() { return dateKey(weekStart); }
-
   function formatWeekRange(startDate) {
     const endDate = addDays(startDate, 6);
     const formatter = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long" });
@@ -359,10 +362,9 @@
     return Boolean(task.completed) || completedMinutes(task.id) >= task.duration;
   }
 
-  function taskProgressForWeek(week = weekKey()) {
-    const tasks = state.tasks.filter((task) => task.week === week);
-    const completed = tasks.filter(taskIsComplete).length;
-    return { total: tasks.length, completed, remaining: tasks.length - completed };
+  function taskProgress() {
+    const completed = state.tasks.filter(taskIsComplete).length;
+    return { total: state.tasks.length, completed, remaining: state.tasks.length - completed };
   }
 
   function renderSubjects() {
@@ -417,11 +419,10 @@
   function renderTasks() {
     const list = $("#tasksList");
     list.replaceChildren();
-    const weeklyTasks = state.tasks.filter((task) => task.week === weekKey());
-    const sorted = [...weeklyTasks].sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || a.title.localeCompare(b.title, "pl"));
+    const sorted = [...state.tasks].sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || a.title.localeCompare(b.title, "pl"));
     $("#taskCount").textContent = String(sorted.length);
     $("#listHint").textContent = sorted.length ? "Oznacz jako ukończone" : "Dodaj pierwsze zadanie";
-    const progress = taskProgressForWeek();
+    const progress = taskProgress();
     const progressPercent = progress.total ? Math.round((progress.completed / progress.total) * 100) : 0;
     const progressBox = $("#taskProgress");
     progressBox.hidden = !progress.total;
@@ -433,7 +434,7 @@
     if (!sorted.length) {
       const empty = document.createElement("li");
       empty.className = "empty-list";
-      empty.textContent = state.subjects.length ? "Dodaj zadania powyżej, a rozplanujemy je na ten tydzień." : "Dodaj przedmiot, a następnie wpisz zadania na ten tydzień.";
+      empty.textContent = state.subjects.length ? "Dodaj materiały powyżej, a rozplanujemy naukę przed terminem." : "Dodaj przedmiot, a następnie materiały do nauki.";
       list.append(empty);
     }
     sorted.forEach((task) => {
@@ -455,8 +456,8 @@
       meta.className = "task-meta";
       const subject = document.createElement("span");
       subject.textContent = subjectFor(task.subjectId)?.name || "Przedmiot";
-      const duration = document.createElement("span");
-      duration.textContent = `${task.duration} min`;
+      const difficulty = document.createElement("span");
+      difficulty.textContent = DIFFICULTY_LABELS[task.difficulty] || "Poziom trudności nieustawiony";
       const priority = document.createElement("span");
       priority.className = "priority-label";
       priority.textContent = PRIORITY_LABELS[task.priority] || PRIORITY_LABELS.medium;
@@ -471,9 +472,9 @@
         const finished = document.createElement("span");
         finished.className = "task-complete-label";
         finished.textContent = "Ukończono ✓";
-        meta.append(subject, duration, finished);
+        meta.append(subject, difficulty, finished);
       } else {
-        meta.append(subject, duration, priority);
+        meta.append(subject, difficulty, priority);
       }
       if (assessment) meta.append(assessment);
       main.append(title, meta);
@@ -561,7 +562,7 @@
     state.sessions.forEach((session) => {
       if (session.taskId === id) session.completed = completed;
     });
-    createPlan(false, task.week);
+    createPlan(false);
     setMascotMood(completed ? "celebrating" : "planning", 1800);
     showToast(completed ? "Materiał oznaczono jako ukończony. Świetna robota! ✨" : "Materiał znów jest do zrobienia. Plan został zaktualizowany.");
   }
@@ -666,7 +667,6 @@
     document.querySelectorAll(".plan-view-button").forEach((button) => {
       button.setAttribute("aria-pressed", String(button.dataset.planView === planView));
     });
-    $("#taskWeekHeading").textContent = `Zadania na tydzień: ${formatWeekRange(weekStart)}`;
     const sessionsByDate = new Map();
     const rangeStart = dateKey(planView === "month" ? monthStart : firstDate);
     const rangeEnd = dateKey(planView === "month" ? monthEnd : lastDate);
@@ -743,7 +743,7 @@
     const periodLabel = planView === "day" ? "w tym dniu" : planView === "month" ? "w tym miesiącu" : "w tym tygodniu";
     $("#timeStat").innerHTML = `${weeklyMinutes} <small>min ${periodLabel}</small>`;
     $("#sessionStat").innerHTML = `${weeklyCount} <small>${polishCount(weeklyCount, ["sesja", "sesje", "sesji"])}</small>`;
-    const progress = taskProgressForWeek();
+    const progress = taskProgress();
     $("#materialStat").innerHTML = `${progress.remaining} <small>${polishCount(progress.remaining, ["zadanie", "zadania", "zadań"])}</small>`;
     document.querySelector(".stats-grid .stat-card:first-child .stat-foot").textContent = `Ukończono: ${progress.completed} · Pozostało: ${progress.remaining}`;
     $("#todayLabel").textContent = planView === "day"
@@ -1117,35 +1117,30 @@
     renderArchive();
   }
 
-  function createPlan(showFeedback = true, targetWeek = weekKey(), extraBusy = []) {
+  function createPlan(showFeedback = true, extraBusy = []) {
     setMascotMood("planning", 1600);
-    const weekEnd = dateKey(addDays(dateFromKey(targetWeek), 6));
     const locked = state.sessions.filter((session) => {
-      const task = taskFor(session.taskId);
-      return task && task.week === targetWeek && session.completed;
+      return taskFor(session.taskId) && session.completed;
     });
-    const outsideWeek = state.sessions.filter((session) => {
-      const task = taskFor(session.taskId);
-      return !task || task.week !== targetWeek;
-    });
+    const generalEnd = dateKey(addDays(dateFromKey(today), 6));
     const reservedByDate = new Map();
-    [...locked, ...outsideWeek, ...extraBusy].forEach((session) => {
+    [...locked, ...extraBusy].forEach((session) => {
       if (!reservedByDate.has(session.date)) reservedByDate.set(session.date, []);
       reservedByDate.get(session.date).push([session.start, session.end]);
     });
     const remaining = new Map();
     state.tasks.forEach((task) => remaining.set(task.id, taskIsComplete(task) ? 0 : Math.max(0, task.duration - completedMinutes(task.id))));
-    const pending = state.tasks.filter((task) => task.week === targetWeek && !taskIsComplete(task) && (remaining.get(task.id) || 0) > 0);
+    const pending = state.tasks.filter((task) => !taskIsComplete(task) && (remaining.get(task.id) || 0) > 0);
     pending.sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || a.title.localeCompare(b.title, "pl"));
     const generated = [];
-    const startDate = dateFromKey(targetWeek) < dateFromKey(today) ? dateFromKey(today) : dateFromKey(targetWeek);
+    const startDate = dateFromKey(today);
     const assessmentDeadlines = pending
       .filter((task) => ASSESSMENT_LABELS[task.assessmentType] && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate || ""))
       .map((task) => dateFromKey(task.dueDate));
     const scheduleEnd = assessmentDeadlines.reduce((end, deadline) => {
       const lastStudyDay = addDays(deadline, -1);
       return lastStudyDay > end ? lastStudyDay : end;
-    }, dateFromKey(weekEnd));
+    }, dateFromKey(generalEnd));
     const assessmentDaysByTask = new Map();
     const assessmentDailyTargets = new Map();
     const assessmentMinutesByDay = new Map();
@@ -1212,7 +1207,7 @@
               if (ASSESSMENT_LABELS[task.assessmentType] && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate || "")) {
                 return assessmentDaysByTask.get(task.id)?.includes(key) && remainingAssessmentMinutesToday(task, key) > 0;
               }
-              return key <= weekEnd;
+              return key <= generalEnd;
             });
             if (!eligible.length) break;
             const task = eligible.find((candidate) => !dayTasks.has(candidate.id)) || eligible[0];
@@ -1232,7 +1227,7 @@
         }
       }
     }
-    state.sessions = [...outsideWeek, ...locked, ...generated];
+    state.sessions = [...locked, ...generated];
     state.generated = true;
     saveState();
     renderAll();
@@ -1249,7 +1244,7 @@
         showToast("Twój plan nauki jest gotowy ✦");
       } else {
         $("#planMessage").className = "plan-message";
-        $("#planMessage").textContent = pending.length ? "Nie ma już wolnych przedziałów na naukę. Zaktualizuj swoją dostępność." : "Dodaj zadania, a ułożymy plan dopasowany do Twojego tygodnia.";
+        $("#planMessage").textContent = pending.length ? "Nie ma już wolnych przedziałów na naukę. Zaktualizuj swoją dostępność." : "Dodaj materiały z terminem testu, a ułożymy plan nauki.";
         showToast(pending.length ? "Brak wolnych przedziałów — zaktualizuj swoją dostępność." : "Dodaj zadania, aby przygotować plan.");
       }
     } else {
@@ -1259,10 +1254,8 @@
     return unscheduled.length;
   }
 
-  function replanAllWeeks() {
-    const weeks = [...new Set(state.tasks.map((task) => task.week))].sort();
-    weeks.forEach((week) => createPlan(false, week));
-    renderAll();
+  function replanAllTasks() {
+    createPlan(false);
   }
 
   function priorityRank(priority) { return priority === "high" ? 2 : priority === "medium" ? 1 : 0; }
@@ -1397,24 +1390,32 @@
     const subjectId = $("#taskSubject").value;
     const assessmentType = $("#taskAssessmentType").value;
     const dueDate = $("#taskDueDate").value;
+    const difficulty = $("#taskDifficulty").value;
     if (!title || !subjectFor(subjectId)) {
       showToast("Wpisz zadanie i wybierz przedmiot.");
       return;
     }
-    if (assessmentType && !dueDate) {
-      showToast("Wybierz datę sprawdzianu lub pracy.");
+    if (!DIFFICULTY_DURATIONS[difficulty]) {
+      showToast("Wybierz poziom trudności materiału.");
+      return;
+    }
+    if (!ASSESSMENT_LABELS[assessmentType] || !dueDate) {
+      showToast("Wybierz rodzaj i datę sprawdzianu lub pracy.");
+      return;
+    }
+    if (dueDate < today) {
+      showToast("Data sprawdzianu lub pracy nie może być w przeszłości.");
       $("#taskDueDate").focus();
       return;
     }
-    const durationValue = $("#taskDuration").value;
-    const duration = durationValue === "unknown" ? 60 : Number(durationValue);
+    const duration = DIFFICULTY_DURATIONS[difficulty];
     const files = Array.from($("#taskPhotos").files || []);
     try {
       const task = {
         id: makeId(),
         title,
         subjectId,
-        week: weekKey(),
+        difficulty,
         duration,
         priority: $("#taskPriority").value,
         assessmentType,
@@ -1427,6 +1428,7 @@
       $("#taskPhotos").value = "";
       $("#taskPhotoSelection").textContent = "Nie wybrano plików";
       $("#taskAssessmentType").value = "";
+      $("#taskDifficulty").value = "";
       $("#taskDueDate").value = "";
       $("#taskDueDate").disabled = true;
       $("#taskDueDate").required = false;
@@ -1482,7 +1484,7 @@
     if (!session.completed) {
       if (task) task.completed = false;
     }
-    createPlan(false, task?.week || weekKey());
+    createPlan(false);
     if (session.completed) {
       setMascotMood("celebrating", 1800);
       showToast("Eduo świętuje razem z Tobą — świetna robota! 🎉");
@@ -1496,8 +1498,8 @@
     if (!task) return;
     const blockedTime = { date: session.date, start: session.start, end: session.end };
     state.sessions = state.sessions.filter((item) => item.id !== id);
-    const overflow = createPlan(false, task.week, [blockedTime]);
-    showToast(overflow ? "Przeniesiono zadanie — w tym tygodniu brakuje już wolnego czasu." : "Nic nie szkodzi — zadanie ma nowy termin w planie.");
+    const overflow = createPlan(false, [blockedTime]);
+    showToast(overflow ? "Przeniesiono zadanie — przed terminem brakuje już wolnego czasu." : "Nic nie szkodzi — zadanie ma nowy termin w planie.");
   }
 
   function updateAvailability(event) {
@@ -1559,7 +1561,7 @@
 
   function saveAvailabilityChange() {
     saveState();
-    if (state.generated) replanAllWeeks();
+    if (state.generated) replanAllTasks();
     else renderAll();
     showToast("Zapisano Twoją dostępność i uaktualniono plan.");
   }
@@ -1739,10 +1741,7 @@
   renderAll();
   setInterval(applyArchiveRetention, 60 * 1000);
   switchView(window.location.hash.slice(1));
-  if (state.generated && !state.sessions.some((session) => {
-    const task = taskFor(session.taskId);
-    return task && task.week === weekKey() && !session.completed;
-  }) && state.tasks.some((task) => task.week === weekKey() && completedMinutes(task.id) < task.duration)) {
-    $("#planMessage").textContent = "W tym tygodniu nie ma już sesji w planie. Kliknij „Odśwież plan”, aby znaleźć wolne terminy.";
+  if (state.generated && !state.sessions.some((session) => taskFor(session.taskId) && !session.completed) && state.tasks.some((task) => !taskIsComplete(task))) {
+    $("#planMessage").textContent = "Nie ma już sesji w planie. Kliknij „Odśwież plan”, aby znaleźć wolne terminy przed terminami testów.";
   }
 })();
