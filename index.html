@@ -210,6 +210,23 @@
     <button id="closeTaskPhoto" class="task-photo-close" type="button" aria-label="Zamknij podgląd zdjęcia">×</button>
     <img id="taskPhotoPreview" alt="Podgląd zdjęcia materiału" />
   </dialog>
+  <dialog id="sessionDetailsDialog" class="session-details-dialog" aria-labelledby="sessionDetailsTitle">
+    <div class="session-details-header">
+      <div><p class="eyebrow">SZCZEGÓŁY SESJI</p><h2 id="sessionDetailsTitle">Sesja nauki</h2></div>
+      <button id="closeSessionDetails" class="session-details-close" type="button" aria-label="Zamknij szczegóły sesji">×</button>
+    </div>
+    <p id="sessionDetailsTopic" class="session-details-topic"></p>
+    <dl class="session-details-list">
+      <div id="sessionDetailsChapterRow"><dt>Dział</dt><dd id="sessionDetailsChapter"></dd></div>
+      <div><dt>Przedmiot</dt><dd id="sessionDetailsSubject"></dd></div>
+      <div><dt>Data</dt><dd id="sessionDetailsDate"></dd></div>
+      <div><dt>Godzina i czas</dt><dd id="sessionDetailsTime"></dd></div>
+      <div><dt>Status</dt><dd id="sessionDetailsStatus"></dd></div>
+    </dl>
+    <form method="dialog" class="session-details-actions">
+      <button class="button button-primary" type="submit">Zamknij</button>
+    </form>
+  </dialog>
   <section id="deviceChoice" class="device-choice" role="dialog" aria-modal="true" aria-labelledby="deviceChoiceTitle">
     <div class="device-choice-glow" aria-hidden="true"></div>
     <div class="device-choice-content">
