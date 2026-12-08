@@ -35,6 +35,8 @@
     { keys: ["energia", "elektrycz", "obwod", "obwód", "prad", "prąd"], title: "Energia i prąd elektryczny", explain: "Prąd elektryczny to uporządkowany ruch ładunków. Żeby popłynął, obwód musi być zamknięty: źródło (np. bateria), przewody i odbiornik tworzą pełną drogę.", analogy: "Prąd w zamkniętym obwodzie przypomina wodę krążącą w szczelnej rurze napędzanej pompą.", example: "Jeśli wyłącznik jest otwarty, droga jest przerwana i żarówka nie świeci.", quiz: "Co się stanie z żarówką, gdy przerwiesz obwód?" }
   ];
   const $ = (selector) => document.querySelector(selector);
+  const AI_API_BASE_URL = (window.EDUO_API_BASE_URL || "").replace(/\/+$/, "");
+  const apiUrl = (path) => `${AI_API_BASE_URL}${path}`;
   const today = dateKey(new Date());
   const PHOTO_DB_NAME = "estudyante-material-photos";
   const PHOTO_STORE_NAME = "photos";
@@ -49,6 +51,8 @@
   let welcomeStarted = false;
   let legacyNameMigrated = false;
   let weekStart = mondayOf(new Date());
+  let planView = "week";
+  let selectedDate = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
   let state = { subjects: [], tasks: [], sessions: [], availability: defaultAvailability(), generated: false, archiveRetention: "off", currentChat: createConversation(), chatSessions: [] };
 
   const ARCHIVE_RETENTION_MS = {
@@ -109,19 +113,6 @@
     return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
   }
 
-  function formatDateLabel(value) {
-    if (!value) return "-";
-    return new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "short", year: "numeric" }).format(dateFromKey(value));
-  }
-
-  function formatDurationLabel(minutes) {
-    if (minutes >= 60 && minutes % 60 === 0) {
-      const hours = minutes / 60;
-      return `${hours} ${hours === 1 ? "godzina" : hours < 5 ? "godziny" : "godzin"}`;
-    }
-    return `${minutes} min`;
-  }
-
   function dateFromKey(key) {
     const [year, month, day] = key.split("-").map(Number);
     return new Date(year, month - 1, day);
@@ -131,6 +122,13 @@
     const copy = new Date(date.getFullYear(), date.getMonth(), date.getDate());
     copy.setDate(copy.getDate() + amount);
     return copy;
+  }
+
+  function addMonths(date, amount) {
+    const target = new Date(date.getFullYear(), date.getMonth() + amount, 1);
+    const lastDay = new Date(target.getFullYear(), target.getMonth() + 1, 0).getDate();
+    target.setDate(Math.min(date.getDate(), lastDay));
+    return target;
   }
 
   function mondayOf(date) {
@@ -208,11 +206,11 @@
     return photoDbPromise;
   }
 
-  async function writePhoto(id, dataUrl) {
+  async function writePhoto(id, blob) {
     const database = await openPhotoDatabase();
     await new Promise((resolve, reject) => {
       const transaction = database.transaction(PHOTO_STORE_NAME, "readwrite");
-      transaction.objectStore(PHOTO_STORE_NAME).put(dataUrl, id);
+      transaction.objectStore(PHOTO_STORE_NAME).put(blob, id);
       transaction.oncomplete = resolve;
       transaction.onerror = () => reject(transaction.error || new Error("Nie udało się zapisać zdjęcia."));
       transaction.onabort = () => reject(transaction.error || new Error("Zapis zdjęcia został przerwany."));
@@ -222,15 +220,15 @@
   async function readPhotoUrl(id) {
     if (photoUrls.has(id)) return photoUrls.get(id);
     const database = await openPhotoDatabase();
-    const dataUrl = await new Promise((resolve, reject) => {
+    const blob = await new Promise((resolve, reject) => {
       const transaction = database.transaction(PHOTO_STORE_NAME, "readonly");
       const request = transaction.objectStore(PHOTO_STORE_NAME).get(id);
       request.onsuccess = () => resolve(request.result);
       request.onerror = () => reject(request.error || new Error("Nie udało się odczytać zdjęcia."));
     });
-    if (typeof dataUrl !== "string" || !dataUrl.startsWith("data:image/")) return null;
-    photoUrls.set(id, dataUrl);
-    return dataUrl;
+    if (typeof blob !== "string" || !blob.startsWith("data:image/")) return null;
+    photoUrls.set(id, blob);
+    return blob;
   }
 
   async function deletePhoto(id) {
@@ -342,6 +340,17 @@
   function timeLabel(value) { return `${String(Math.floor(value / 60)).padStart(2, "0")}:${String(value % 60).padStart(2, "0")}`; }
   function weekKey() { return dateKey(weekStart); }
 
+  function formatWeekRange(startDate) {
+    const endDate = addDays(startDate, 6);
+    const formatter = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long" });
+    const endWithYear = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", year: "numeric" });
+    const sameMonth = startDate.getMonth() === endDate.getMonth() && startDate.getFullYear() === endDate.getFullYear();
+    if (sameMonth) return `${startDate.getDate()}–${endWithYear.format(endDate)}`;
+    if (startDate.getFullYear() === endDate.getFullYear()) return `${formatter.format(startDate)} – ${endWithYear.format(endDate)}`;
+    const fullDate = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", year: "numeric" });
+    return `${fullDate.format(startDate)} – ${fullDate.format(endDate)}`;
+  }
+
   function completedMinutes(taskId) {
     return state.sessions.reduce((total, session) => total + (session.taskId === taskId && session.completed ? session.minutes : 0), 0);
   }
@@ -447,68 +456,84 @@
       const subject = document.createElement("span");
       subject.textContent = subjectFor(task.subjectId)?.name || "Przedmiot";
       const duration = document.createElement("span");
-      duration.textContent = formatDurationLabel(task.duration);
+      duration.textContent = `${task.duration} min`;
       const priority = document.createElement("span");
       priority.className = "priority-label";
       priority.textContent = PRIORITY_LABELS[task.priority] || PRIORITY_LABELS.medium;
-      const assessment = document.createElement("span");
-      assessment.textContent = task.assessmentType ? `${ASSESSMENT_LABELS[task.assessmentType]} · ${formatDateLabel(task.dueDate)}` : "-";
+      let assessment = null;
+      if (ASSESSMENT_LABELS[task.assessmentType] && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate || "")) {
+        assessment = document.createElement("span");
+        assessment.className = "assessment-label";
+        const dueDate = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "short" }).format(dateFromKey(task.dueDate));
+        assessment.textContent = `${ASSESSMENT_LABELS[task.assessmentType]} · ${dueDate}`;
+      }
       if (completed) {
         const finished = document.createElement("span");
         finished.className = "task-complete-label";
         finished.textContent = "Ukończono ✓";
-        meta.append(subject, duration, assessment, finished);
+        meta.append(subject, duration, finished);
       } else {
-        meta.append(subject, duration, assessment, priority);
+        meta.append(subject, duration, priority);
       }
+      if (assessment) meta.append(assessment);
       main.append(title, meta);
-      if (Array.isArray(task.photos) && task.photos.length) {
-        const photos = document.createElement("div");
-        photos.className = "task-photo-gallery";
-        task.photos.forEach((photoId) => {
-          const photo = document.createElement("div");
-          photo.className = "task-photo-thumb";
+      const photoIds = Array.isArray(task.photoIds) ? task.photoIds : [];
+      if (photoIds.length) {
+        const gallery = document.createElement("div");
+        gallery.className = "task-photo-gallery";
+        photoIds.forEach((photoId, photoIndex) => {
+          const preview = document.createElement("button");
+          preview.type = "button";
+          preview.className = "task-photo-preview";
+          preview.setAttribute("aria-label", `Otwórz zdjęcie ${photoIndex + 1}: ${task.title}`);
           const image = document.createElement("img");
-          image.alt = `Zdjęcie materiału do zadania: ${task.title}`;
-          readPhotoUrl(photoId).then((url) => {
-            if (url) image.src = url;
-            else {
-              photo.remove();
-              showToast("Nie odnaleziono lokalnie zapisanego zdjęcia.");
-            }
-          }).catch((error) => {
-            console.error("Nie udało się wczytać zdjęcia materiału.", error);
-            photo.remove();
-            showToast(error.message || "Nie udało się wczytać zdjęcia materiału.");
-          });
-          image.addEventListener("click", () => {
+          image.alt = `Zdjęcie materiału ${photoIndex + 1}`;
+          preview.append(image);
+          preview.addEventListener("click", () => {
             if (!image.src) return;
             $("#taskPhotoPreview").src = image.src;
             $("#taskPhotoDialog").showModal();
+          });
+          readPhotoUrl(photoId).then((url) => {
+            if (url && image.isConnected) image.src = url;
+          }).catch((error) => {
+            console.error("Nie udało się wyświetlić zdjęcia materiału.", error);
+            showToast("Nie udało się odczytać zdjęcia materiału.");
           });
           const removePhoto = document.createElement("button");
           removePhoto.type = "button";
           removePhoto.className = "task-photo-remove";
           removePhoto.textContent = "×";
-          removePhoto.setAttribute("aria-label", "Usuń zdjęcie materiału");
-          removePhoto.addEventListener("click", async () => {
-            try {
-              await deletePhoto(photoId);
-              task.photos = task.photos.filter((id) => id !== photoId);
-              saveState();
-              renderTasks();
-            } catch (error) {
-              console.error("Nie udało się usunąć zdjęcia materiału.", error);
-              showToast(error.message || "Nie udało się usunąć zdjęcia.");
-            }
-          });
-          photo.append(image, removePhoto);
-          photos.append(photo);
+          removePhoto.title = "Usuń zdjęcie";
+          removePhoto.setAttribute("aria-label", `Usuń zdjęcie ${photoIndex + 1}: ${task.title}`);
+          removePhoto.addEventListener("click", () => removeTaskPhoto(task.id, photoId));
+          const thumbnail = document.createElement("span");
+          thumbnail.className = "task-photo-thumbnail";
+          thumbnail.append(preview, removePhoto);
+          gallery.append(thumbnail);
         });
-        main.append(photos);
+        main.append(gallery);
       }
       const actions = document.createElement("div");
       actions.className = "task-actions";
+      const photoInput = document.createElement("input");
+      photoInput.type = "file";
+      photoInput.accept = "image/*";
+      photoInput.multiple = true;
+      photoInput.hidden = true;
+      photoInput.setAttribute("aria-label", `Wybierz zdjęcia materiału: ${task.title}`);
+      photoInput.addEventListener("change", async () => {
+        const files = Array.from(photoInput.files || []);
+        photoInput.value = "";
+        await addTaskPhotos(task.id, files);
+      });
+      const addPhoto = document.createElement("button");
+      addPhoto.type = "button";
+      addPhoto.className = "task-add-photo";
+      addPhoto.setAttribute("aria-label", `Dodaj zdjęcia materiału: ${task.title}`);
+      addPhoto.title = "Dodaj zdjęcia materiału";
+      addPhoto.textContent = "＋";
+      addPhoto.addEventListener("click", () => photoInput.click());
       const edit = document.createElement("button");
       edit.type = "button";
       edit.setAttribute("aria-label", `Edytuj ${task.title}`);
@@ -522,7 +547,7 @@
       remove.title = "Usuń zadanie";
       remove.textContent = "×";
       remove.addEventListener("click", () => removeTask(task.id));
-      actions.append(edit, remove);
+      actions.append(photoInput, addPhoto, edit, remove);
       item.append(toggle, main, actions);
       list.append(item);
     });
@@ -618,23 +643,45 @@
   function renderWeek() {
     const grid = $("#weekGrid");
     grid.replaceChildren();
-    const lastDate = addDays(weekStart, 6);
-    const formatter = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", year: "numeric" });
-    $("#weekLabel").textContent = `${formatter.format(weekStart)} – ${formatter.format(lastDate)}`;
-    $("#taskWeekHeading").textContent = `Zadania na tydzień ${formatter.format(weekStart)}–${formatter.format(lastDate)}`;
+    const monthStart = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), 1);
+    const monthEnd = new Date(selectedDate.getFullYear(), selectedDate.getMonth() + 1, 0);
+    let firstDate = weekStart;
+    let lastDate = addDays(weekStart, 6);
+    if (planView === "day") firstDate = lastDate = selectedDate;
+    if (planView === "month") {
+      firstDate = mondayOf(monthStart);
+      lastDate = addDays(mondayOf(monthEnd), 6);
+    }
+    const formatter = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "short" });
+    const fullFormatter = new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long", year: "numeric" });
+    const monthFormatter = new Intl.DateTimeFormat("pl-PL", { month: "long", year: "numeric" });
+    $("#weekGrid").classList.toggle("month-grid", planView === "month");
+    $("#weekGrid").classList.toggle("single-day-grid", planView === "day");
+    $("#planHeading").textContent = planView === "day" ? "Twój plan dnia" : planView === "month" ? "Twój plan miesiąca" : "Twój plan tygodnia";
+    $("#weekLabel").textContent = planView === "day"
+      ? fullFormatter.format(selectedDate)
+      : planView === "month" ? monthFormatter.format(selectedDate) : `${formatter.format(weekStart)} – ${formatter.format(lastDate)}`;
+    $("#previousWeek").setAttribute("aria-label", planView === "day" ? "Poprzedni dzień" : planView === "month" ? "Poprzedni miesiąc" : "Poprzedni tydzień");
+    $("#nextWeek").setAttribute("aria-label", planView === "day" ? "Następny dzień" : planView === "month" ? "Następny miesiąc" : "Następny tydzień");
+    document.querySelectorAll(".plan-view-button").forEach((button) => {
+      button.setAttribute("aria-pressed", String(button.dataset.planView === planView));
+    });
+    $("#taskWeekHeading").textContent = `Zadania na tydzień: ${formatWeekRange(weekStart)}`;
     const sessionsByDate = new Map();
-    const selectedSessions = state.sessions.filter((session) => session.date >= weekKey() && session.date <= dateKey(lastDate));
+    const rangeStart = dateKey(planView === "month" ? monthStart : firstDate);
+    const rangeEnd = dateKey(planView === "month" ? monthEnd : lastDate);
+    const selectedSessions = state.sessions.filter((session) => session.date >= rangeStart && session.date <= rangeEnd);
     selectedSessions.forEach((session) => {
       if (!sessionsByDate.has(session.date)) sessionsByDate.set(session.date, []);
       sessionsByDate.get(session.date).push(session);
     });
     let weeklyMinutes = 0;
     let weeklyCount = 0;
-    for (let index = 0; index < 7; index += 1) {
-      const date = addDays(weekStart, index);
+    for (let date = firstDate; date <= lastDate; date = addDays(date, 1)) {
       const key = dateKey(date);
+      const index = (date.getDay() + 6) % 7;
       const day = document.createElement("article");
-      day.className = `day${key === today ? " today" : ""}`;
+      day.className = `day${key === today ? " today" : ""}${planView === "month" && date.getMonth() !== selectedDate.getMonth() ? " outside-month" : ""}${key === dateKey(selectedDate) ? " selected-day" : ""}`;
       const head = document.createElement("div");
       head.className = "day-head";
       const name = document.createElement("span");
@@ -693,12 +740,17 @@
       day.append(head, items);
       grid.append(day);
     }
-    $("#timeStat").innerHTML = `${weeklyMinutes} <small>min w tym tygodniu</small>`;
+    const periodLabel = planView === "day" ? "w tym dniu" : planView === "month" ? "w tym miesiącu" : "w tym tygodniu";
+    $("#timeStat").innerHTML = `${weeklyMinutes} <small>min ${periodLabel}</small>`;
     $("#sessionStat").innerHTML = `${weeklyCount} <small>${polishCount(weeklyCount, ["sesja", "sesje", "sesji"])}</small>`;
     const progress = taskProgressForWeek();
     $("#materialStat").innerHTML = `${progress.remaining} <small>${polishCount(progress.remaining, ["zadanie", "zadania", "zadań"])}</small>`;
     document.querySelector(".stats-grid .stat-card:first-child .stat-foot").textContent = `Ukończono: ${progress.completed} · Pozostało: ${progress.remaining}`;
-    $("#todayLabel").textContent = `TYDZIEŃ ${formatter.format(weekStart).toLocaleUpperCase("pl-PL")} – ${formatter.format(lastDate).toLocaleUpperCase("pl-PL")}`;
+    $("#todayLabel").textContent = planView === "day"
+      ? fullFormatter.format(selectedDate).toLocaleUpperCase("pl-PL")
+      : planView === "month"
+        ? monthFormatter.format(selectedDate).toLocaleUpperCase("pl-PL")
+        : `TYDZIEŃ ${formatter.format(weekStart).toLocaleUpperCase("pl-PL")} – ${formatter.format(lastDate).toLocaleUpperCase("pl-PL")}`;
   }
 
   function renderChat() {
@@ -938,7 +990,7 @@
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Zamknij menu nawigacji" : "Otwórz menu nawigacji");
     if (open) {
-      document.querySelector(".main-nav .nav-link.active")?.focus();
+      document.querySelector('.main-nav .nav-link.active')?.focus();
     } else if (restoreFocus) {
       toggle.focus();
     }
@@ -1050,17 +1102,24 @@
       return !task || task.week !== targetWeek;
     });
     const reservedByDate = new Map();
-    [...locked, ...extraBusy].forEach((session) => {
+    [...locked, ...outsideWeek, ...extraBusy].forEach((session) => {
       if (!reservedByDate.has(session.date)) reservedByDate.set(session.date, []);
       reservedByDate.get(session.date).push([session.start, session.end]);
     });
     const remaining = new Map();
     state.tasks.forEach((task) => remaining.set(task.id, taskIsComplete(task) ? 0 : Math.max(0, task.duration - completedMinutes(task.id))));
     const pending = state.tasks.filter((task) => task.week === targetWeek && !taskIsComplete(task) && (remaining.get(task.id) || 0) > 0);
-    pending.sort((a, b) => (a.dueDate || "9999-12-31").localeCompare(b.dueDate || "9999-12-31") || priorityRank(b.priority) - priorityRank(a.priority) || a.title.localeCompare(b.title, "pl"));
+    pending.sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || a.title.localeCompare(b.title, "pl"));
     const generated = [];
     const startDate = dateFromKey(targetWeek) < dateFromKey(today) ? dateFromKey(today) : dateFromKey(targetWeek);
-    for (let date = startDate; dateKey(date) <= weekEnd; date = addDays(date, 1)) {
+    const assessmentDeadlines = pending
+      .filter((task) => ASSESSMENT_LABELS[task.assessmentType] && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate || ""))
+      .map((task) => dateFromKey(task.dueDate));
+    const scheduleEnd = assessmentDeadlines.reduce((end, deadline) => {
+      const lastStudyDay = addDays(deadline, -1);
+      return lastStudyDay > end ? lastStudyDay : end;
+    }, dateFromKey(weekEnd));
+    for (let date = startDate; date <= scheduleEnd; date = addDays(date, 1)) {
       const key = dateKey(date);
       const dayIndex = (date.getDay() + 6) % 7;
       const availability = state.availability[dayIndex];
@@ -1081,7 +1140,10 @@
           const conflict = busy.some(([busyStart, busyEnd]) => slotStart < busyEnd + 10 && slotEnd + 10 > busyStart);
           if (slotEnd > slotStart && !conflict) {
             const eligible = pending.filter((task) =>
-              (remaining.get(task.id) || 0) > 0 && (!task.dueDate || key < task.dueDate)
+              (remaining.get(task.id) || 0) > 0 &&
+              (ASSESSMENT_LABELS[task.assessmentType] && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate || "")
+                ? key < task.dueDate
+                : key <= weekEnd)
             );
             if (!eligible.length) break;
             const task = eligible.find((candidate) => !dayTasks.has(candidate.id)) || eligible[0];
@@ -1103,7 +1165,7 @@
     if (showFeedback) {
       if (unscheduled.length) {
         $("#planMessage").className = "plan-message warning";
-        $("#planMessage").textContent = `Brakuje czasu na ${unscheduled.length} ${polishCount(unscheduled.length, ["zadanie", "zadania", "zadań"])}. Wskaż dodatkowe godziny dostępności lub przenieś zadanie na inny tydzień.`;
+        $("#planMessage").textContent = `Brakuje czasu na ${unscheduled.length} ${polishCount(unscheduled.length, ["zadanie", "zadania", "zadań"])} przed terminem. Wskaż dodatkowe godziny dostępności lub skróć czas nauki.`;
         showToast("Plan zaktualizowany — nie wszystkie zadania zmieściły się w tym tygodniu.");
       } else if (generated.length || locked.length) {
         $("#planMessage").className = "plan-message";
@@ -1161,83 +1223,143 @@
     showToast(`Dodano przedmiot: ${cleanName}`);
   }
 
-  function removeSubject(id) {
+  async function removeSubject(id) {
     const subject = subjectFor(id);
     if (!subject) return;
     const linked = state.tasks.filter((task) => task.subjectId === id);
     if (!window.confirm(linked.length ? `Usunąć przedmiot „${subject.name}” wraz z przypisanymi zadaniami?` : `Usunąć przedmiot „${subject.name}”?`)) return;
     const taskIds = new Set(linked.map((task) => task.id));
+    const photoIds = linked.flatMap((task) => Array.isArray(task.photoIds) ? task.photoIds : []);
+    const previousSubjects = state.subjects;
+    const previousTasks = state.tasks;
+    const previousSessions = state.sessions;
     state.subjects = state.subjects.filter((item) => item.id !== id);
     state.tasks = state.tasks.filter((task) => task.subjectId !== id);
     state.sessions = state.sessions.filter((session) => !taskIds.has(session.taskId));
-    linked.flatMap((task) => Array.isArray(task.photos) ? task.photos : []).forEach((photoId) => {
-      deletePhoto(photoId).catch((error) => {
-        console.error("Nie udało się usunąć zdjęcia usuniętego zadania.", error);
-        showToast(error.message || "Nie udało się usunąć jednego ze zdjęć.");
-      });
-    });
-    saveState();
+    if (!saveState()) {
+      state.subjects = previousSubjects;
+      state.tasks = previousTasks;
+      state.sessions = previousSessions;
+      return;
+    }
+    for (const photoId of photoIds) {
+      try {
+        await deletePhoto(photoId);
+      } catch (error) {
+        console.error("Nie udało się usunąć zdjęcia powiązanego z przedmiotem.", error);
+        showToast("Przedmiot usunięto, ale nie udało się usunąć jednego ze zdjęć.");
+      }
+    }
     renderAll();
+  }
+
+  async function storePhotos(files) {
+    const storedIds = [];
+    try {
+      for (const file of files) {
+        const blob = await compressPhoto(file);
+        const id = makeId();
+        await writePhoto(id, blob);
+        storedIds.push(id);
+      }
+      return storedIds;
+    } catch (error) {
+      for (const id of storedIds) {
+        try {
+          await deletePhoto(id);
+        } catch (cleanupError) {
+          console.error("Nie udało się wyczyścić nieużywanego zdjęcia.", cleanupError);
+        }
+      }
+      throw error;
+    }
+  }
+
+  async function addTaskPhotos(id, files) {
+    if (!files.length) return;
+    const task = taskFor(id);
+    if (!task) return;
+    let photoIds = [];
+    try {
+      photoIds = await storePhotos(files);
+      const previousIds = Array.isArray(task.photoIds) ? task.photoIds : [];
+      task.photoIds = [...previousIds, ...photoIds];
+      if (!saveState()) {
+        task.photoIds = previousIds;
+        await Promise.all(photoIds.map(deletePhoto));
+        return;
+      }
+      renderTasks();
+      showToast(`Dodano ${photoIds.length} ${photoIds.length === 1 ? "zdjęcie" : "zdjęcia"} materiału.`);
+    } catch (error) {
+      console.error("Nie udało się dodać zdjęcia materiału.", error);
+      showToast(error.message || "Nie udało się dodać zdjęcia materiału.");
+    }
+  }
+
+  async function removeTaskPhoto(taskId, photoId) {
+    const task = taskFor(taskId);
+    if (!task || !Array.isArray(task.photoIds)) return;
+    const previousIds = task.photoIds;
+    task.photoIds = previousIds.filter((id) => id !== photoId);
+    if (!saveState()) {
+      task.photoIds = previousIds;
+      return;
+    }
+    try {
+      await deletePhoto(photoId);
+      renderTasks();
+      showToast("Usunięto zdjęcie materiału.");
+    } catch (error) {
+      console.error("Nie udało się usunąć zdjęcia materiału.", error);
+      showToast("Nie udało się usunąć zdjęcia. Spróbuj ponownie.");
+    }
   }
 
   async function addTask(event) {
     event.preventDefault();
     const title = $("#taskTitle").value.trim();
     const subjectId = $("#taskSubject").value;
+    const assessmentType = $("#taskAssessmentType").value;
+    const dueDate = $("#taskDueDate").value;
     if (!title || !subjectFor(subjectId)) {
       showToast("Wpisz zadanie i wybierz przedmiot.");
       return;
     }
-    const assessmentType = $("#taskAssessmentType").value;
-    const dueDate = $("#taskDueDate").value;
     if (assessmentType && !dueDate) {
       showToast("Wybierz datę sprawdzianu lub pracy.");
       $("#taskDueDate").focus();
       return;
     }
-    if (assessmentType && dueDate <= today) {
-      showToast("Data sprawdzianu lub pracy musi przypadać w przyszłości.");
-      $("#taskDueDate").focus();
-      return;
-    }
-    const fileInput = $("#taskPhotos");
-    const files = Array.from(fileInput.files || []);
-    const photos = [];
+    const durationValue = $("#taskDuration").value;
+    const duration = durationValue === "unknown" ? 60 : Number(durationValue);
+    const files = Array.from($("#taskPhotos").files || []);
     try {
-      for (const file of files) {
-        const photoId = makeId();
-        const dataUrl = await compressPhoto(file);
-        await writePhoto(photoId, dataUrl);
-        photoUrls.set(photoId, dataUrl);
-        photos.push(photoId);
-      }
+      const task = {
+        id: makeId(),
+        title,
+        subjectId,
+        week: weekKey(),
+        duration,
+        priority: $("#taskPriority").value,
+        assessmentType,
+        dueDate,
+        completed: false,
+        photoIds: await storePhotos(files)
+      };
+      state.tasks.push(task);
+      $("#taskTitle").value = "";
+      $("#taskPhotos").value = "";
+      $("#taskPhotoSelection").textContent = "Nie wybrano plików";
+      $("#taskAssessmentType").value = "";
+      $("#taskDueDate").value = "";
+      $("#taskDueDate").disabled = true;
+      $("#taskDueDate").required = false;
+      createPlan(true);
     } catch (error) {
-      await Promise.all(photos.map((id) => deletePhoto(id).catch((cleanupError) => console.error("Nie udało się wyczyścić nieużywanego zdjęcia.", cleanupError))));
-      console.error("Nie udało się dodać zdjęć materiału.", error);
-      showToast(error.message || "Nie udało się dodać zdjęć.");
-      return;
+      console.error("Nie udało się dodać zadania ze zdjęciem.", error);
+      showToast(error.message || "Nie udało się dodać zdjęcia materiału.");
     }
-    const selectedDuration = $("#taskDuration").value;
-    const task = {
-      id: makeId(),
-      title,
-      subjectId,
-      week: weekKey(),
-      duration: selectedDuration === "unknown" ? 60 : Number(selectedDuration),
-      priority: $("#taskPriority").value,
-      assessmentType,
-      dueDate,
-      photos,
-      completed: false
-    };
-    state.tasks.push(task);
-    $("#taskTitle").value = "";
-    $("#taskPhotos").value = "";
-    $("#taskPhotoSelection").textContent = "Nie wybrano plików";
-    $("#taskAssessmentType").value = "";
-    $("#taskDueDate").value = "";
-    $("#taskDueDate").disabled = true;
-    createPlan(true);
   }
 
   function editTask(id) {
@@ -1253,18 +1375,27 @@
     showToast("Zaktualizowano zadanie.");
   }
 
-  function removeTask(id) {
+  async function removeTask(id) {
     const task = taskFor(id);
     if (!task || !window.confirm(`Usunąć zadanie „${task.title}” i jego sesje z planu?`)) return;
+    const photoIds = Array.isArray(task.photoIds) ? task.photoIds : [];
+    const previousTasks = state.tasks;
+    const previousSessions = state.sessions;
     state.tasks = state.tasks.filter((item) => item.id !== id);
     state.sessions = state.sessions.filter((session) => session.taskId !== id);
-    (task.photos || []).forEach((photoId) => {
-      deletePhoto(photoId).catch((error) => {
-        console.error("Nie udało się usunąć zdjęcia usuniętego zadania.", error);
-        showToast(error.message || "Nie udało się usunąć jednego ze zdjęć.");
-      });
-    });
-    saveState();
+    if (!saveState()) {
+      state.tasks = previousTasks;
+      state.sessions = previousSessions;
+      return;
+    }
+    for (const photoId of photoIds) {
+      try {
+        await deletePhoto(photoId);
+      } catch (error) {
+        console.error("Nie udało się usunąć zdjęcia powiązanego z zadaniem.", error);
+        showToast("Zadanie usunięto, ale nie udało się usunąć jednego ze zdjęć.");
+      }
+    }
     renderAll();
   }
 
@@ -1272,11 +1403,11 @@
     const session = state.sessions.find((item) => item.id === id);
     if (!session) return;
     session.completed = !session.completed;
+    const task = taskFor(session.taskId);
     if (!session.completed) {
-      const task = taskFor(session.taskId);
       if (task) task.completed = false;
     }
-    createPlan(false, weekKey());
+    createPlan(false, task?.week || weekKey());
     if (session.completed) {
       setMascotMood("celebrating", 1800);
       showToast("Eduo świętuje razem z Tobą — świetna robota! 🎉");
@@ -1361,7 +1492,7 @@
   async function checkAiStatus() {
     const badge = $("#aiStatus");
     try {
-      const response = await fetch("/api/status");
+      const response = await fetch(apiUrl("/api/status"));
       if (!response.ok) throw new Error("Status serwera jest niedostępny.");
       const status = await response.json();
       badge.textContent = status.configured ? "Eduo działa" : "Brak klucza AI na serwerze";
@@ -1391,7 +1522,7 @@
     setMascotMood("thinking");
     addChatMessage("assistant", "Już nad tym myślę…", "thinking");
     try {
-      const response = await fetch("/api/chat", {
+      const response = await fetch(apiUrl("/api/chat"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ messages: state.currentChat.messages.slice(-20).map(({ role, text }) => ({ role, content: text })) })
@@ -1410,7 +1541,7 @@
     } catch (error) {
       console.error("Nie udało się uzyskać odpowiedzi Eduo.", error);
       renderChat();
-      addChatMessage("assistant", `${error.message} Sprawdź, czy serwer działa i czy ustawiono OPENAI_API_KEY.`, "thinking");
+      addChatMessage("assistant", `${error.message} Sprawdź, czy aplikacja jest wdrożona i czy skonfigurowano sekret klucza API.`, "thinking");
       setMascotMood("thinking", 1800);
     } finally {
       chatRequestPending = false;
@@ -1429,14 +1560,17 @@
   $("#deviceModeBtn").addEventListener("click", openDeviceChoice);
   $("#taskAssessmentType").addEventListener("change", (event) => {
     const dateInput = $("#taskDueDate");
-    dateInput.disabled = !event.target.value;
-    dateInput.required = Boolean(event.target.value);
-    if (!event.target.value) dateInput.value = "";
-    else dateInput.min = dateKey(addDays(dateFromKey(today), 1));
+    const hasAssessment = Boolean(event.target.value);
+    dateInput.disabled = !hasAssessment;
+    dateInput.required = hasAssessment;
+    dateInput.min = dateKey(new Date());
+    if (!hasAssessment) dateInput.value = "";
   });
   $("#taskPhotos").addEventListener("change", (event) => {
-    const count = event.target.files?.length || 0;
-    $("#taskPhotoSelection").textContent = count ? `Wybrano zdjęć: ${count}` : "Nie wybrano plików";
+    const files = Array.from(event.target.files || []);
+    $("#taskPhotoSelection").textContent = files.length
+      ? `${files.length} ${polishCount(files.length, ["plik", "pliki", "plików"])}`
+      : "Nie wybrano plików";
   });
   $("#closeTaskPhoto").addEventListener("click", () => $("#taskPhotoDialog").close());
   $("#taskPhotoDialog").addEventListener("click", (event) => {
@@ -1472,13 +1606,25 @@
   $("#addSubjectInline").addEventListener("click", openSubjectDialog);
   $("#taskForm").addEventListener("submit", addTask);
   $("#generatePlan").addEventListener("click", () => createPlan(true));
+  document.querySelectorAll(".plan-view-button").forEach((button) => {
+    button.addEventListener("click", () => {
+      planView = button.dataset.planView;
+      renderWeek();
+    });
+  });
   $("#previousWeek").addEventListener("click", () => {
-    weekStart = addDays(weekStart, -7);
+    if (planView === "day") selectedDate = addDays(selectedDate, -1);
+    else if (planView === "month") selectedDate = addMonths(selectedDate, -1);
+    else selectedDate = addDays(selectedDate, -7);
+    weekStart = mondayOf(selectedDate);
     renderTasks();
     renderWeek();
   });
   $("#nextWeek").addEventListener("click", () => {
-    weekStart = addDays(weekStart, 7);
+    if (planView === "day") selectedDate = addDays(selectedDate, 1);
+    else if (planView === "month") selectedDate = addMonths(selectedDate, 1);
+    else selectedDate = addDays(selectedDate, 7);
+    weekStart = mondayOf(selectedDate);
     renderTasks();
     renderWeek();
   });
