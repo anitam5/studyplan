@@ -785,6 +785,8 @@
       .replace(/^ {0,3}#{1,6}\s+/gm, "")
       .replace(/^(\s*)[-+*]\s+/gm, "$1• ")
       .replace(/^ {0,3}>\s?/gm, "")
+      .replace(/[ \t]{2,}/g, " ")
+      .replace(/[ \t]+([.,!?;:])/g, "$1")
       .replace(/\n{3,}/g, "\n\n")
       .trim();
   }
