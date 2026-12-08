@@ -1516,20 +1516,6 @@
     showToast("Zapisano Twoją dostępność i uaktualniono plan.");
   }
 
-  async function checkAiStatus() {
-    const badge = $("#aiStatus");
-    try {
-      const response = await fetch(apiUrl("/api/status"));
-      if (!response.ok) throw new Error("Status serwera jest niedostępny.");
-      const status = await response.json();
-      badge.textContent = status.configured ? "Eduo działa" : "Brak klucza AI na serwerze";
-      badge.classList.toggle("unavailable", !status.configured);
-    } catch (error) {
-      badge.textContent = "Serwer Eduo niedostępny";
-      badge.classList.add("unavailable");
-    }
-  }
-
   async function sendChat(event, suggestedText) {
     event?.preventDefault();
     const input = $("#chatInput");
@@ -1705,7 +1691,6 @@
   renderAll();
   setInterval(applyArchiveRetention, 60 * 1000);
   switchView(window.location.hash.slice(1));
-  checkAiStatus();
   if (state.generated && !state.sessions.some((session) => {
     const task = taskFor(session.taskId);
     return task && task.week === weekKey() && !session.completed;
