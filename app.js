@@ -306,7 +306,7 @@
           return {
             ...task,
             difficulty,
-            duration: difficulty ? DIFFICULTY_DURATIONS[difficulty] : task.duration,
+            duration: difficulty && !task.chapterId ? DIFFICULTY_DURATIONS[difficulty] : task.duration,
             completed: Boolean(task.completed),
             assessmentType: ASSESSMENT_LABELS[task.assessmentType] ? task.assessmentType : "",
             dueDate: typeof task.dueDate === "string" && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate) ? task.dueDate : "",
@@ -419,9 +419,14 @@
   function renderTasks() {
     const list = $("#tasksList");
     list.replaceChildren();
-    const sorted = [...state.tasks].sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || a.title.localeCompare(b.title, "pl"));
+    const sorted = [...state.tasks].sort((a, b) =>
+      priorityRank(b.priority) - priorityRank(a.priority) ||
+      (a.chapterTitle || "").localeCompare(b.chapterTitle || "", "pl") ||
+      (a.topicOrder || 0) - (b.topicOrder || 0) ||
+      a.title.localeCompare(b.title, "pl")
+    );
     $("#taskCount").textContent = String(sorted.length);
-    $("#listHint").textContent = sorted.length ? "Oznacz jako ukończone" : "Dodaj pierwsze zadanie";
+    $("#listHint").textContent = sorted.length ? "Oznacz tematy jako ukończone" : "Dodaj pierwszy temat";
     const progress = taskProgress();
     const progressPercent = progress.total ? Math.round((progress.completed / progress.total) * 100) : 0;
     const progressBox = $("#taskProgress");
@@ -434,7 +439,7 @@
     if (!sorted.length) {
       const empty = document.createElement("li");
       empty.className = "empty-list";
-      empty.textContent = state.subjects.length ? "Dodaj materiały powyżej, a rozplanujemy naukę przed terminem." : "Dodaj przedmiot, a następnie materiały do nauki.";
+      empty.textContent = state.subjects.length ? "Dodaj dział i wszystkie tematy powyżej, a rozplanujemy je przed testem." : "Dodaj przedmiot, a następnie dział i listę tematów.";
       list.append(empty);
     }
     sorted.forEach((task) => {
@@ -456,6 +461,14 @@
       meta.className = "task-meta";
       const subject = document.createElement("span");
       subject.textContent = subjectFor(task.subjectId)?.name || "Przedmiot";
+      if (task.chapterTitle) {
+        const chapter = document.createElement("span");
+        chapter.className = "task-chapter";
+        chapter.textContent = task.chapterTitle;
+        meta.append(subject, chapter);
+      } else {
+        meta.append(subject);
+      }
       const difficulty = document.createElement("span");
       difficulty.textContent = DIFFICULTY_LABELS[task.difficulty] || "Poziom trudności nieustawiony";
       const priority = document.createElement("span");
@@ -472,13 +485,16 @@
         const finished = document.createElement("span");
         finished.className = "task-complete-label";
         finished.textContent = "Ukończono ✓";
-        meta.append(subject, difficulty, finished);
+        meta.append(difficulty, finished);
       } else {
-        meta.append(subject, difficulty, priority);
+        meta.append(difficulty, priority);
       }
       if (assessment) meta.append(assessment);
       main.append(title, meta);
-      const photoIds = Array.isArray(task.photoIds) ? task.photoIds : [];
+      const photoIds = [...new Set([
+        ...(Array.isArray(task.chapterPhotoIds) ? task.chapterPhotoIds : []),
+        ...(Array.isArray(task.photoIds) ? task.photoIds : [])
+      ])];
       if (photoIds.length) {
         const gallery = document.createElement("div");
         gallery.className = "task-photo-gallery";
@@ -505,8 +521,9 @@
           removePhoto.type = "button";
           removePhoto.className = "task-photo-remove";
           removePhoto.textContent = "×";
-          removePhoto.title = "Usuń zdjęcie";
-          removePhoto.setAttribute("aria-label", `Usuń zdjęcie ${photoIndex + 1}: ${task.title}`);
+          const sharedPhoto = task.chapterPhotoIds?.includes(photoId);
+          removePhoto.title = sharedPhoto ? "Usuń zdjęcie z całego działu" : "Usuń zdjęcie";
+          removePhoto.setAttribute("aria-label", `${sharedPhoto ? "Usuń zdjęcie z działu" : "Usuń zdjęcie"} ${photoIndex + 1}: ${task.title}`);
           removePhoto.addEventListener("click", () => removeTaskPhoto(task.id, photoId));
           const thumbnail = document.createElement("span");
           thumbnail.className = "task-photo-thumbnail";
@@ -707,7 +724,7 @@
         time.textContent = `${timeLabel(session.start)}–${timeLabel(session.end)}`;
         const title = document.createElement("span");
         title.className = "session-title";
-        title.textContent = task.title;
+        title.textContent = task.chapterTitle ? `${task.chapterTitle} — ${task.title}` : task.title;
         const subject = document.createElement("span");
         subject.className = "session-subject";
         subject.textContent = subjectFor(task.subjectId)?.name || "Nauka";
@@ -1131,7 +1148,12 @@
     const remaining = new Map();
     state.tasks.forEach((task) => remaining.set(task.id, taskIsComplete(task) ? 0 : Math.max(0, task.duration - completedMinutes(task.id))));
     const pending = state.tasks.filter((task) => !taskIsComplete(task) && (remaining.get(task.id) || 0) > 0);
-    pending.sort((a, b) => priorityRank(b.priority) - priorityRank(a.priority) || a.title.localeCompare(b.title, "pl"));
+    pending.sort((a, b) =>
+      priorityRank(b.priority) - priorityRank(a.priority) ||
+      (a.chapterTitle || "").localeCompare(b.chapterTitle || "", "pl") ||
+      (a.topicOrder || 0) - (b.topicOrder || 0) ||
+      a.title.localeCompare(b.title, "pl")
+    );
     const generated = [];
     const startDate = dateFromKey(today);
     const assessmentDeadlines = pending
@@ -1297,7 +1319,10 @@
     const linked = state.tasks.filter((task) => task.subjectId === id);
     if (!window.confirm(linked.length ? `Usunąć przedmiot „${subject.name}” wraz z przypisanymi zadaniami?` : `Usunąć przedmiot „${subject.name}”?`)) return;
     const taskIds = new Set(linked.map((task) => task.id));
-    const photoIds = linked.flatMap((task) => Array.isArray(task.photoIds) ? task.photoIds : []);
+    const photoIds = new Set(linked.flatMap((task) => [
+      ...(Array.isArray(task.photoIds) ? task.photoIds : []),
+      ...(Array.isArray(task.chapterPhotoIds) ? task.chapterPhotoIds : [])
+    ]));
     const previousSubjects = state.subjects;
     const previousTasks = state.tasks;
     const previousSessions = state.sessions;
@@ -1310,7 +1335,12 @@
       state.sessions = previousSessions;
       return;
     }
+    const referencedPhotoIds = new Set(state.tasks.flatMap((task) => [
+      ...(Array.isArray(task.photoIds) ? task.photoIds : []),
+      ...(Array.isArray(task.chapterPhotoIds) ? task.chapterPhotoIds : [])
+    ]));
     for (const photoId of photoIds) {
+      if (referencedPhotoIds.has(photoId)) continue;
       try {
         await deletePhoto(photoId);
       } catch (error) {
@@ -1367,17 +1397,31 @@
 
   async function removeTaskPhoto(taskId, photoId) {
     const task = taskFor(taskId);
-    if (!task || !Array.isArray(task.photoIds)) return;
-    const previousIds = task.photoIds;
-    task.photoIds = previousIds.filter((id) => id !== photoId);
+    if (!task) return;
+    const sharedPhoto = Array.isArray(task.chapterPhotoIds) && task.chapterPhotoIds.includes(photoId);
+    const taskPhoto = Array.isArray(task.photoIds) && task.photoIds.includes(photoId);
+    if (!sharedPhoto && !taskPhoto) return;
+    const targets = sharedPhoto && task.chapterId
+      ? state.tasks.filter((item) => item.chapterId === task.chapterId)
+      : [task];
+    const previous = targets.map((item) => ({ item, photoIds: item.photoIds, chapterPhotoIds: item.chapterPhotoIds }));
+    targets.forEach((item) => {
+      item.photoIds = (Array.isArray(item.photoIds) ? item.photoIds : []).filter((id) => id !== photoId);
+      if (sharedPhoto) item.chapterPhotoIds = (Array.isArray(item.chapterPhotoIds) ? item.chapterPhotoIds : []).filter((id) => id !== photoId);
+    });
     if (!saveState()) {
-      task.photoIds = previousIds;
+      previous.forEach(({ item, photoIds, chapterPhotoIds }) => {
+        if (photoIds === undefined) delete item.photoIds;
+        else item.photoIds = photoIds;
+        if (chapterPhotoIds === undefined) delete item.chapterPhotoIds;
+        else item.chapterPhotoIds = chapterPhotoIds;
+      });
       return;
     }
     try {
       await deletePhoto(photoId);
       renderTasks();
-      showToast("Usunięto zdjęcie materiału.");
+      showToast(sharedPhoto ? "Usunięto zdjęcie z działu." : "Usunięto zdjęcie materiału.");
     } catch (error) {
       console.error("Nie udało się usunąć zdjęcia materiału.", error);
       showToast("Nie udało się usunąć zdjęcia. Spróbuj ponownie.");
@@ -1386,13 +1430,19 @@
 
   async function addTask(event) {
     event.preventDefault();
-    const title = $("#taskTitle").value.trim();
+    const chapterTitle = $("#taskTitle").value.trim();
+    const topics = $("#taskTopics").value.split(/\r?\n/).map((topic) => topic.trim()).filter(Boolean);
     const subjectId = $("#taskSubject").value;
     const assessmentType = $("#taskAssessmentType").value;
     const dueDate = $("#taskDueDate").value;
     const difficulty = $("#taskDifficulty").value;
-    if (!title || !subjectFor(subjectId)) {
-      showToast("Wpisz zadanie i wybierz przedmiot.");
+    if (!chapterTitle || !subjectFor(subjectId)) {
+      showToast("Wpisz nazwę działu i wybierz przedmiot.");
+      return;
+    }
+    if (!topics.length) {
+      showToast("Wypisz wszystkie tematy z działu, po jednym w każdym wierszu.");
+      $("#taskTopics").focus();
       return;
     }
     if (!DIFFICULTY_DURATIONS[difficulty]) {
@@ -1409,22 +1459,36 @@
       return;
     }
     const duration = DIFFICULTY_DURATIONS[difficulty];
+    if (topics.length > duration) {
+      showToast("Wpisz tematy osobno; liczba tematów nie może przekraczać minut nauki wyznaczonych przez poziom trudności.");
+      $("#taskTopics").focus();
+      return;
+    }
     const files = Array.from($("#taskPhotos").files || []);
     try {
-      const task = {
+      const chapterId = makeId();
+      const chapterPhotoIds = await storePhotos(files);
+      const topicDuration = Math.floor(duration / topics.length);
+      const extraMinutes = duration % topics.length;
+      const newTasks = topics.map((topic, topicOrder) => ({
         id: makeId(),
-        title,
+        title: topic,
+        chapterId,
+        chapterTitle,
+        topicOrder,
         subjectId,
         difficulty,
-        duration,
+        duration: topicDuration + (topicOrder < extraMinutes ? 1 : 0),
         priority: $("#taskPriority").value,
         assessmentType,
         dueDate,
         completed: false,
-        photoIds: await storePhotos(files)
-      };
-      state.tasks.push(task);
+        chapterPhotoIds,
+        photoIds: []
+      }));
+      state.tasks.push(...newTasks);
       $("#taskTitle").value = "";
+      $("#taskTopics").value = "";
       $("#taskPhotos").value = "";
       $("#taskPhotoSelection").textContent = "Nie wybrano plików";
       $("#taskAssessmentType").value = "";
@@ -1455,7 +1519,10 @@
   async function removeTask(id) {
     const task = taskFor(id);
     if (!task || !window.confirm(`Usunąć zadanie „${task.title}” i jego sesje z planu?`)) return;
-    const photoIds = Array.isArray(task.photoIds) ? task.photoIds : [];
+    const photoIds = new Set([
+      ...(Array.isArray(task.photoIds) ? task.photoIds : []),
+      ...(Array.isArray(task.chapterPhotoIds) ? task.chapterPhotoIds : [])
+    ]);
     const previousTasks = state.tasks;
     const previousSessions = state.sessions;
     state.tasks = state.tasks.filter((item) => item.id !== id);
@@ -1465,7 +1532,12 @@
       state.sessions = previousSessions;
       return;
     }
+    const referencedPhotoIds = new Set(state.tasks.flatMap((item) => [
+      ...(Array.isArray(item.photoIds) ? item.photoIds : []),
+      ...(Array.isArray(item.chapterPhotoIds) ? item.chapterPhotoIds : [])
+    ]));
     for (const photoId of photoIds) {
+      if (referencedPhotoIds.has(photoId)) continue;
       try {
         await deletePhoto(photoId);
       } catch (error) {
