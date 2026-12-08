@@ -1146,6 +1146,47 @@
       const lastStudyDay = addDays(deadline, -1);
       return lastStudyDay > end ? lastStudyDay : end;
     }, dateFromKey(weekEnd));
+    const assessmentDaysByTask = new Map();
+    const assessmentDailyTargets = new Map();
+    const assessmentMinutesByDay = new Map();
+    const hasAvailableSlot = (key, date) => {
+      const availability = state.availability[(date.getDay() + 6) % 7];
+      if (!availability.enabled || !availability.intervals.length) return false;
+      const busy = reservedByDate.get(key) || [];
+      const now = new Date();
+      const currentMinutes = key === today ? now.getHours() * 60 + now.getMinutes() : 0;
+      return availability.intervals.some((interval) => {
+        const end = minutesOf(interval.end);
+        if (key === today && end <= currentMinutes) return false;
+        let slotStart = minutesOf(interval.start);
+        if (key === today) {
+          slotStart = Math.max(slotStart, Math.ceil(currentMinutes / 60) * 60);
+        }
+        while (slotStart < end) {
+          const slotEnd = Math.min(slotStart + 50, end);
+          if (slotEnd > slotStart && !busy.some(([busyStart, busyEnd]) => slotStart < busyEnd + 10 && slotEnd + 10 > busyStart)) return true;
+          slotStart += 60;
+        }
+        return false;
+      });
+    };
+    pending.filter((task) => ASSESSMENT_LABELS[task.assessmentType] && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate || "")).forEach((task) => {
+      const availableDays = [];
+      for (let date = startDate; date < dateFromKey(task.dueDate); date = addDays(date, 1)) {
+        const key = dateKey(date);
+        if (hasAvailableSlot(key, date)) availableDays.push(key);
+      }
+      assessmentDaysByTask.set(task.id, availableDays);
+    });
+    const remainingAssessmentMinutesToday = (task, key) => {
+      const taskDay = `${task.id}:${key}`;
+      if (!assessmentDailyTargets.has(taskDay)) {
+        const remainingDays = assessmentDaysByTask.get(task.id)
+          .filter((studyDay) => studyDay >= key && hasAvailableSlot(studyDay, dateFromKey(studyDay))).length;
+        assessmentDailyTargets.set(taskDay, Math.ceil(remaining.get(task.id) / Math.max(remainingDays, 1)));
+      }
+      return assessmentDailyTargets.get(taskDay) - (assessmentMinutesByDay.get(taskDay) || 0);
+    };
     for (let date = startDate; date <= scheduleEnd; date = addDays(date, 1)) {
       const key = dateKey(date);
       const dayIndex = (date.getDay() + 6) % 7;
@@ -1166,17 +1207,24 @@
           const slotEnd = Math.min(slotStart + 50, end);
           const conflict = busy.some(([busyStart, busyEnd]) => slotStart < busyEnd + 10 && slotEnd + 10 > busyStart);
           if (slotEnd > slotStart && !conflict) {
-            const eligible = pending.filter((task) =>
-              (remaining.get(task.id) || 0) > 0 &&
-              (ASSESSMENT_LABELS[task.assessmentType] && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate || "")
-                ? key < task.dueDate
-                : key <= weekEnd)
-            );
+            const eligible = pending.filter((task) => {
+              if ((remaining.get(task.id) || 0) <= 0) return false;
+              if (ASSESSMENT_LABELS[task.assessmentType] && /^\d{4}-\d{2}-\d{2}$/.test(task.dueDate || "")) {
+                return assessmentDaysByTask.get(task.id)?.includes(key) && remainingAssessmentMinutesToday(task, key) > 0;
+              }
+              return key <= weekEnd;
+            });
             if (!eligible.length) break;
             const task = eligible.find((candidate) => !dayTasks.has(candidate.id)) || eligible[0];
-            const duration = Math.min(slotEnd - slotStart, remaining.get(task.id));
+            const isAssessment = assessmentDaysByTask.has(task.id);
+            const dailyTarget = isAssessment ? remainingAssessmentMinutesToday(task, key) : remaining.get(task.id);
+            const duration = Math.min(slotEnd - slotStart, remaining.get(task.id), dailyTarget);
             generated.push({ id: makeId(), taskId: task.id, date: key, start: slotStart, end: slotStart + duration, minutes: duration, completed: false });
             remaining.set(task.id, remaining.get(task.id) - duration);
+            if (isAssessment) {
+              const taskDay = `${task.id}:${key}`;
+              assessmentMinutesByDay.set(taskDay, (assessmentMinutesByDay.get(taskDay) || 0) + duration);
+            }
             dayTasks.add(task.id);
             busy.push([slotStart, slotStart + duration]);
           }
@@ -1193,15 +1241,15 @@
       if (unscheduled.length) {
         $("#planMessage").className = "plan-message warning";
         $("#planMessage").textContent = `Brakuje czasu na ${unscheduled.length} ${polishCount(unscheduled.length, ["zadanie", "zadania", "zadań"])} przed terminem. Wskaż dodatkowe godziny dostępności lub skróć czas nauki.`;
-        showToast("Plan zaktualizowany — nie wszystkie zadania zmieściły się w tym tygodniu.");
+        showToast("Plan zaktualizowany — nie wszystkie zadania zmieściły się przed terminem.");
       } else if (generated.length || locked.length) {
         $("#planMessage").className = "plan-message";
         const sessionCount = generated.length + locked.length;
         $("#planMessage").textContent = `Gotowe! W planie są ${sessionCount} ${polishCount(sessionCount, ["sesja", "sesje", "sesji"])} nauki rozłożone na Twoje wolne terminy.`;
-        showToast("Twój plan tygodnia jest gotowy ✦");
+        showToast("Twój plan nauki jest gotowy ✦");
       } else {
         $("#planMessage").className = "plan-message";
-        $("#planMessage").textContent = pending.length ? "Nie ma już wolnych przedziałów w tym tygodniu. Zaktualizuj swoją dostępność." : "Dodaj zadania, a ułożymy plan dopasowany do Twojego tygodnia.";
+        $("#planMessage").textContent = pending.length ? "Nie ma już wolnych przedziałów na naukę. Zaktualizuj swoją dostępność." : "Dodaj zadania, a ułożymy plan dopasowany do Twojego tygodnia.";
         showToast(pending.length ? "Brak wolnych przedziałów — zaktualizuj swoją dostępność." : "Dodaj zadania, aby przygotować plan.");
       }
     } else {
