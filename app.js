@@ -1,5 +1,7 @@
 (() => {
   const STORAGE_KEY = "planer-nauki-v1";
+  const ONBOARDING_KEY = "estudyante-onboarding-complete-v1";
+  const DEVICE_MODE_KEY = "estudyante-device-mode-v1";
   const COLORS = ["#F28C38", "#E9A45E", "#D97852", "#A7AD70", "#D78B6E", "#C8A15A", "#73A895", "#CB8067"];
   const GREETINGS = [
     "Miło Cię widzieć!",
@@ -1009,11 +1011,20 @@
     $('.device-choice-option[data-device-mode="mobile"]').focus();
   }
 
+  function applyDeviceMode(mode) {
+    document.body.classList.toggle("device-mobile", mode === "mobile");
+    document.body.classList.toggle("device-desktop", mode === "desktop");
+  }
+
   function chooseDeviceMode(mode) {
     if (!["mobile", "desktop"].includes(mode)) return;
     closeMobileNav({ restoreFocus: false });
-    document.body.classList.toggle("device-mobile", mode === "mobile");
-    document.body.classList.toggle("device-desktop", mode === "desktop");
+    applyDeviceMode(mode);
+    try {
+      localStorage.setItem(DEVICE_MODE_KEY, mode);
+    } catch (error) {
+      console.warn("Nie udało się zapisać wybranego układu urządzenia.", error);
+    }
     document.body.classList.remove("device-choice-open");
     $("#deviceChoice").hidden = true;
     if (welcomeStarted) {
@@ -1085,10 +1096,16 @@
       document.body.classList.remove("intro-open");
       welcome.classList.add("nexi-welcome--leaving");
       welcome.setAttribute("aria-hidden", "true");
+      try {
+        localStorage.setItem(ONBOARDING_KEY, "true");
+      } catch (error) {
+        console.warn("Nie udało się zapisać zakończenia powitania.", error);
+      }
       setTimeout(() => {
         welcome.hidden = true;
         $("#appShell").inert = false;
         window.scrollTo(0, 0);
+        switchView("dashboard");
         document.querySelector('.main-nav .nav-link[data-view="dashboard"]').focus({ preventScroll: true });
       }, 500);
     };
@@ -1097,6 +1114,49 @@
       if (event.key === "Escape") closeIntro();
     });
     $("#enterPlanner").focus();
+  }
+
+  function initializeOnboarding() {
+    let completed = false;
+    let deviceMode = "";
+    let existingUser = false;
+    try {
+      completed = localStorage.getItem(ONBOARDING_KEY) === "true";
+      deviceMode = localStorage.getItem(DEVICE_MODE_KEY) || "";
+      existingUser = localStorage.getItem(STORAGE_KEY) !== null;
+      if (existingUser && !completed) {
+        completed = true;
+        localStorage.setItem(ONBOARDING_KEY, "true");
+      }
+    } catch (error) {
+      console.warn("Nie udało się odczytać ustawień powitania.", error);
+    }
+
+    if (completed && !["mobile", "desktop"].includes(deviceMode)) {
+      deviceMode = window.matchMedia("(max-width: 760px)").matches ? "mobile" : "desktop";
+      try {
+        localStorage.setItem(DEVICE_MODE_KEY, deviceMode);
+      } catch (error) {
+        console.warn("Nie udało się zapisać domyślnego układu urządzenia.", error);
+      }
+    }
+    if (["mobile", "desktop"].includes(deviceMode)) applyDeviceMode(deviceMode);
+
+    if (completed) {
+      document.body.classList.remove("intro-open", "device-choice-open");
+      $("#deviceChoice").hidden = true;
+      $("#nexiWelcome").hidden = true;
+      $("#appShell").inert = false;
+      return;
+    }
+
+    if (["mobile", "desktop"].includes(deviceMode)) {
+      document.body.classList.remove("device-choice-open");
+      $("#deviceChoice").hidden = true;
+      $("#nexiWelcome").hidden = false;
+      welcomeStarted = true;
+      startWelcomeIntro();
+    }
   }
 
   function addChatMessage(role, text, mood) {
@@ -1812,7 +1872,8 @@
   scheduleMascotGesture();
   renderAll();
   setInterval(applyArchiveRetention, 60 * 1000);
-  switchView(window.location.hash.slice(1));
+  switchView("dashboard");
+  initializeOnboarding();
   if (state.generated && !state.sessions.some((session) => taskFor(session.taskId) && !session.completed) && state.tasks.some((task) => !taskIsComplete(task))) {
     $("#planMessage").textContent = "Nie ma już sesji w planie. Kliknij „Odśwież plan”, aby znaleźć wolne terminy przed terminami testów.";
   }
