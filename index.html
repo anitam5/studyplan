@@ -97,10 +97,13 @@
       <section id="view-materials" class="app-view">
           <section id="materials" class="panel materials-panel">
             <div class="panel-heading compact"><div><p class="eyebrow">NAJPIERW ZBIERZ TEMATY</p><h2>Materiały do nauki</h2></div><div class="materials-heading-actions"><button id="addSubjectInline" class="button button-quiet subject-add-button" type="button">+ Przedmiot</button><span class="counter-pill" id="taskCount">0</span></div></div>
-            <p class="panel-description">Dodaj materiał i termin testu. Planer rozłoży naukę na dostępne dni do dnia poprzedzającego termin.</p>
+            <p class="panel-description">Dodaj dział i wypisz wszystkie tematy — każdy stanie się osobnym punktem planu nauki.</p>
             <form id="taskForm" class="task-form">
-              <label for="taskTitle">Co chcesz przygotować do nauki?</label>
-              <input id="taskTitle" placeholder="np. Ułamki — zadania 1–10" maxlength="100" required />
+              <label for="taskTitle">Nazwa działu lub rozdziału</label>
+              <input id="taskTitle" placeholder="np. Ułamki zwykłe" maxlength="100" required />
+              <label for="taskTopics">Wypisz wszystkie tematy z tego działu — jeden temat w każdym wierszu</label>
+              <textarea id="taskTopics" rows="5" maxlength="5000" placeholder="Ułamki właściwe&#10;Skracanie ułamków&#10;Dodawanie ułamków" required></textarea>
+              <p class="task-topics-help">Planer podzieli szacowany czas dla całego działu między podane tematy.</p>
               <div class="form-two">
                 <div><label for="taskSubject">Przedmiot</label><select id="taskSubject" required></select></div>
                 <div><label for="taskPriority">Priorytet</label><select id="taskPriority"><option value="low">Niski</option><option value="medium" selected>Normalny</option><option value="high">Wysoki</option></select></div>
@@ -136,12 +139,12 @@
                   <span class="photo-file-picker-button">Wybierz zdjęcia</span>
                   <span id="taskPhotoSelection" class="photo-file-selection">Nie wybrano plików</span>
                 </label>
-                <span id="taskPhotoHelp">Zdjęcia są zapisywane tylko na tym urządzeniu.</span>
+                <span id="taskPhotoHelp">Zdjęcia działu będą dostępne przy jego tematach i zapiszą się tylko na tym urządzeniu.</span>
               </div>
               <button class="button button-dark button-full" type="submit">+ Dodaj zadanie</button>
             </form>
             <div class="materials-divider"></div>
-            <div class="materials-list-heading"><strong>Twoje materiały do nauki</strong><span id="listHint">Najpierw dodaj przedmiot</span></div>
+            <div class="materials-list-heading"><strong>Tematy do nauki</strong><span id="listHint">Najpierw dodaj przedmiot</span></div>
             <div id="taskProgress" class="task-progress" hidden>
               <div class="task-progress-label"><span id="taskProgressLabel"></span><span id="taskProgressPercent"></span></div>
               <div class="task-progress-track" role="progressbar" aria-label="Postęp przerabiania materiałów" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="taskProgressBar"></span></div>
