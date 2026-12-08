@@ -97,34 +97,27 @@
       <section id="view-materials" class="app-view">
           <section id="materials" class="panel materials-panel">
             <div class="panel-heading compact"><div><p class="eyebrow">NAJPIERW ZBIERZ TEMATY</p><h2>Materiały do nauki</h2></div><div class="materials-heading-actions"><button id="addSubjectInline" class="button button-quiet subject-add-button" type="button">+ Przedmiot</button><span class="counter-pill" id="taskCount">0</span></div></div>
-            <p class="panel-description">Wprowadź zadania na wybrany tydzień, a planer dobierze dni i godziny.</p>
+            <p class="panel-description">Dodaj materiał i termin testu. Planer rozłoży naukę na dostępne dni do dnia poprzedzającego termin.</p>
             <form id="taskForm" class="task-form">
-              <label for="taskTitle">Co masz do zrobienia w tym tygodniu?</label>
+              <label for="taskTitle">Co chcesz przygotować do nauki?</label>
               <input id="taskTitle" placeholder="np. Ułamki — zadania 1–10" maxlength="100" required />
               <div class="form-two">
                 <div><label for="taskSubject">Przedmiot</label><select id="taskSubject" required></select></div>
                 <div><label for="taskPriority">Priorytet</label><select id="taskPriority"><option value="low">Niski</option><option value="medium" selected>Normalny</option><option value="high">Wysoki</option></select></div>
               </div>
-              <label for="taskDuration">Ile czasu może zająć? Planer podzieli naukę na krótkie sesje.</label>
-              <select id="taskDuration">
-                <option value="30">Około 30 min</option>
-                <option value="60" selected>Około 1 godziny</option>
-                <option value="90">Około 1,5 godziny</option>
-                <option value="120">Około 2 godzin</option>
-                <option value="180">Około 3 godzin</option>
-                <option value="240">Około 4 godzin</option>
-                <option value="360">Około 6 godzin</option>
-                <option value="480">Około 8 godzin (2 dni nauki)</option>
-                <option value="720">Około 12 godzin (3 dni nauki)</option>
-                <option value="960">Około 16 godzin (4 dni nauki)</option>
-                <option value="1200">Około 20 godzin (5 dni nauki)</option>
-                <option value="unknown">Nie wiem</option>
+              <label for="taskDifficulty">Jak trudny jest ten materiał?</label>
+              <select id="taskDifficulty" required>
+                <option value="" selected disabled>Wybierz poziom trudności</option>
+                <option value="easy">Łatwe</option>
+                <option value="medium">Średnie</option>
+                <option value="hard">Trudne</option>
+                <option value="very-hard">Bardzo trudne</option>
               </select>
               <div class="form-two">
                 <div>
-                  <label for="taskAssessmentType">Rodzaj sprawdzianu lub pracy (opcjonalnie)</label>
-                  <select id="taskAssessmentType">
-                    <option value="">-</option>
+                  <label for="taskAssessmentType">Rodzaj sprawdzianu lub pracy</label>
+                  <select id="taskAssessmentType" required>
+                    <option value="" selected disabled>Wybierz rodzaj</option>
                     <option value="quiz">Kartkówka</option>
                     <option value="test">Sprawdzian</option>
                     <option value="exam">Egzamin</option>
@@ -148,7 +141,7 @@
               <button class="button button-dark button-full" type="submit">+ Dodaj zadanie</button>
             </form>
             <div class="materials-divider"></div>
-            <div class="materials-list-heading"><strong id="taskWeekHeading">Twoje zadania na ten tydzień</strong><span id="listHint">Najpierw dodaj przedmiot</span></div>
+            <div class="materials-list-heading"><strong>Twoje materiały do nauki</strong><span id="listHint">Najpierw dodaj przedmiot</span></div>
             <div id="taskProgress" class="task-progress" hidden>
               <div class="task-progress-label"><span id="taskProgressLabel"></span><span id="taskProgressPercent"></span></div>
               <div class="task-progress-track" role="progressbar" aria-label="Postęp przerabiania materiałów" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="taskProgressBar"></span></div>
