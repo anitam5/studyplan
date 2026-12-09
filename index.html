@@ -71,7 +71,7 @@
       </section>
 
       <section class="stats-grid" aria-label="Podsumowanie">
-        <article class="stat-card"><div class="stat-top"><span class="stat-icon lilac">▤</span><span class="stat-caption">DO PRZEROBIENIA</span></div><div class="stat-value" id="materialStat">0 <small>materiałów</small></div><div class="stat-foot">Wszystko zaczyna się od jednego kroku</div></article>
+        <article class="stat-card"><div class="stat-top"><span class="stat-icon lilac">▤</span><span class="stat-caption">DO PRZEROBIENIA</span></div><div class="stat-value" id="materialStat">0 <small>tematów</small></div><div class="stat-foot">Wszystko zaczyna się od jednego kroku</div></article>
         <article class="stat-card"><div class="stat-top"><span class="stat-icon mint">◷</span><span class="stat-caption">CZAS NAUKI</span></div><div class="stat-value" id="timeStat">0 <small>min w tym tygodniu</small></div><div class="stat-foot">W tempie, które Ci pasuje</div></article>
         <article class="stat-card"><div class="stat-top"><span class="stat-icon peach">✓</span><span class="stat-caption">ZAPLANOWANE SESJE</span></div><div class="stat-value" id="sessionStat">0 <small>sesji</small></div><div class="stat-foot">Twój plan, Twoje zasady</div></article>
       </section>
@@ -103,18 +103,18 @@
               <input id="taskTitle" placeholder="np. Ułamki zwykłe" maxlength="100" required />
               <label for="taskTopics">Wypisz wszystkie tematy z tego działu — jeden temat w każdym wierszu</label>
               <textarea id="taskTopics" rows="5" maxlength="5000" placeholder="Ułamki właściwe&#10;Skracanie ułamków&#10;Dodawanie ułamków" required></textarea>
-              <p class="task-topics-help">Planer podzieli szacowany czas dla całego działu między podane tematy.</p>
+              <p class="task-topics-help">Planer podzieli czas przeznaczony na dział między podane tematy.</p>
               <div class="form-two">
                 <div><label for="taskSubject">Przedmiot</label><select id="taskSubject" required></select></div>
                 <div><label for="taskPriority">Priorytet</label><select id="taskPriority"><option value="low">Niski</option><option value="medium" selected>Normalny</option><option value="high">Wysoki</option></select></div>
               </div>
-              <label for="taskDifficulty">Jak trudny jest ten materiał?</label>
+              <label for="taskDifficulty">Jaki poziom trudności ma ten dział?</label>
               <select id="taskDifficulty" required>
                 <option value="" selected disabled>Wybierz poziom trudności</option>
-                <option value="easy">Łatwe</option>
-                <option value="medium">Średnie</option>
-                <option value="hard">Trudne</option>
-                <option value="very-hard">Bardzo trudne</option>
+                <option value="easy">Łatwy</option>
+                <option value="medium">Średni</option>
+                <option value="hard">Trudny</option>
+                <option value="very-hard">Bardzo trudny</option>
               </select>
               <div class="form-two">
                 <div>
@@ -133,7 +133,7 @@
                 </div>
               </div>
               <div class="task-photo-field">
-                <label for="taskPhotos">Zdjęcia materiałów do nauki (opcjonalnie)</label>
+                <label for="taskPhotos">Zdjęcia materiałów z działu (opcjonalnie)</label>
                 <input id="taskPhotos" class="visually-hidden-file" type="file" accept="image/*" multiple aria-describedby="taskPhotoHelp taskPhotoSelection" />
                 <label class="photo-file-picker" for="taskPhotos">
                   <span class="photo-file-picker-button">Wybierz zdjęcia</span>
@@ -141,13 +141,13 @@
                 </label>
                 <span id="taskPhotoHelp">Zdjęcia działu będą dostępne przy jego tematach i zapiszą się tylko na tym urządzeniu.</span>
               </div>
-              <button class="button button-dark button-full" type="submit">+ Dodaj zadanie</button>
+              <button class="button button-dark button-full" type="submit">+ Dodaj tematy do planu</button>
             </form>
             <div class="materials-divider"></div>
             <div class="materials-list-heading"><strong>Tematy do nauki</strong><span id="listHint">Najpierw dodaj przedmiot</span></div>
             <div id="taskProgress" class="task-progress" hidden>
               <div class="task-progress-label"><span id="taskProgressLabel"></span><span id="taskProgressPercent"></span></div>
-              <div class="task-progress-track" role="progressbar" aria-label="Postęp przerabiania materiałów" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="taskProgressBar"></span></div>
+              <div class="task-progress-track" role="progressbar" aria-label="Postęp nauki" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span id="taskProgressBar"></span></div>
             </div>
             <ul id="tasksList" class="tasks-list"></ul>
           </section>
@@ -164,7 +164,7 @@
       <section id="tutor" class="panel tutor-panel">
         <div class="tutor-intro">
           <div id="mascotHome" class="tutor-avatar mascot--idle" aria-hidden="true"></div>
-          <div><p class="eyebrow">TWÓJ POMOCNIK W NAUCE</p><h2>Ucz się z Eduo</h2><p>Zapytaj o dowolny temat szkolny — od podstawówki po szkołę ponadpodstawową.</p></div>
+          <div><p class="eyebrow">TWÓJ POMOCNIK W NAUCE</p><h2>Ucz się z Eduo</h2><p>Zapytaj o dowolny temat z programu szkolnego — od szkoły podstawowej po ponadpodstawową.</p></div>
         </div>
         <div class="conversation-toolbar"><span id="conversationTitle">Nowa rozmowa</span><button id="newChatBtn" class="button button-quiet" type="button">＋ Nowa rozmowa</button></div>
         <div id="chatMessages" class="chat-messages" role="log" aria-live="polite"></div>
@@ -174,15 +174,15 @@
           <input id="chatInput" maxlength="2000" placeholder="Napisz, co jest trudne — np. „Nie rozumiem fotosyntezy”" required />
           <button id="sendChatBtn" type="submit" class="button button-primary">Zapytaj <span>➜</span></button>
         </form>
-        <p class="tutor-disclaimer">Eduo korzysta z modelu AI. Nie wpisuj danych osobowych — wiadomości są wysyłane do skonfigurowanego dostawcy AI.</p>
+        <p class="tutor-disclaimer">Eduo korzysta z modelu AI. Nie wpisuj danych osobowych — wiadomości są wysyłane do skonfigurowanego dostawcy sztucznej inteligencji.</p>
       </section>
       </section>
       <section id="view-archive" class="app-view">
         <section class="panel archive-panel">
           <div class="panel-heading"><div><p class="eyebrow">ZAPISANE ROZMOWY</p><h2>Archiwum Eduo</h2></div><span id="archiveCountHeading" class="counter-pill">0</span></div>
-          <p class="panel-description">Poprzednie rozmowy zapisują się tutaj, gdy zaczynasz nową. Otwórz dowolną, żeby wrócić do nauki.</p>
+          <p class="panel-description">Poprzednie rozmowy zapisują się tutaj po rozpoczęciu nowej rozmowy. Wybierz jedną, aby kontynuować naukę.</p>
           <div class="archive-retention">
-            <div><label for="archiveRetention">Automatyczne usuwanie starych rozmów</label><p>Liczymy czas od ostatniej aktywności w rozmowie.</p></div>
+            <div><label for="archiveRetention">Automatyczne usuwanie starych rozmów</label><p>Czas liczy się od ostatniej aktywności w rozmowie.</p></div>
             <select id="archiveRetention">
               <option value="off">Wyłączone</option>
               <option value="90d">Po 90 dniach</option>
@@ -220,7 +220,7 @@
       <div id="sessionDetailsChapterRow"><dt>Dział</dt><dd id="sessionDetailsChapter"></dd></div>
       <div><dt>Przedmiot</dt><dd id="sessionDetailsSubject"></dd></div>
       <div><dt>Data</dt><dd id="sessionDetailsDate"></dd></div>
-      <div><dt>Godzina i czas</dt><dd id="sessionDetailsTime"></dd></div>
+      <div><dt>Godzina i czas trwania</dt><dd id="sessionDetailsTime"></dd></div>
       <div><dt>Status</dt><dd id="sessionDetailsStatus"></dd></div>
     </dl>
     <form method="dialog" class="session-details-actions">

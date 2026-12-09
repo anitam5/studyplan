@@ -18,22 +18,22 @@
   const PRIORITY_LABELS = { low: "Niski", medium: "Normalny", high: "Wysoki" };
   const ASSESSMENT_LABELS = { quiz: "Kartkówka", test: "Sprawdzian", exam: "Egzamin", "written-work": "Praca pisemna" };
   const DIFFICULTY_DURATIONS = { easy: 180, medium: 300, hard: 480, "very-hard": 720 };
-  const DIFFICULTY_LABELS = { easy: "Łatwe", medium: "Średnie", hard: "Trudne", "very-hard": "Bardzo trudne" };
+  const DIFFICULTY_LABELS = { easy: "Łatwy", medium: "Średni", hard: "Trudny", "very-hard": "Bardzo trudny" };
   const TOPICS = [
-    { keys: ["ulamki", "ułamek", "ulamek", "licznik", "mianownik"], title: "Ułamki zwykłe", explain: "Ułamek zapisuje część całości. Licznik (na górze) mówi, ile części bierzemy, a mianownik (na dole) — na ile równych części podzielono całość.", analogy: "Wyobraź sobie pizzę podzieloną na 8 kawałków. Jeśli zjemy 3 kawałki, zjemy 3/8 pizzy.", example: "Przy dodawaniu 1/4 + 2/4 mianownik zostaje ten sam, a liczniki dodajemy: 3/4.", quiz: "Ile to 2/5 + 1/5? Spróbuj samodzielnie, zanim sprawdzisz wynik." },
-    { keys: ["rownani", "równani", "x =", "niewiadom", "równanie"], title: "Równania", explain: "Równanie to zagadka z liczbą ukrytą pod literą. Obie strony znaku „=” muszą mieć tę samą wartość. Żeby znaleźć niewiadomą, wykonuj to samo działanie po obu stronach.", analogy: "Wyobraź sobie wagę: jeśli zdejmiesz 3 kg z lewej szalki, zdejmij też 3 kg z prawej, żeby równowaga została.", example: "x + 3 = 8. Odejmij 3 po obu stronach: x = 8 − 3, więc x = 5.", quiz: "Spróbuj rozwiązać: x + 6 = 14. Jakie działanie wykonasz po obu stronach?" },
+    { keys: ["ulamki", "ułamek", "ulamek", "licznik", "mianownik"], title: "Ułamki zwykłe", explain: "Ułamek zapisuje część całości. Licznik (na górze) mówi, ile części bierzemy, a mianownik (na dole) — na ile równych części podzielono całość.", analogy: "Wyobraź sobie pizzę podzieloną na 8 kawałków. Jeśli zjesz 3 kawałki, zjesz 3/8 pizzy.", example: "Przy dodawaniu 1/4 + 2/4 mianownik pozostaje taki sam, a dodajemy liczniki: 1/4 + 2/4 = 3/4.", quiz: "Ile wynosi 2/5 + 1/5? Spróbuj samodzielnie, zanim sprawdzisz wynik." },
+    { keys: ["rownani", "równani", "x =", "niewiadom", "równanie"], title: "Równania", explain: "Równanie to zagadka z liczbą ukrytą pod literą. Obie strony znaku „=” muszą mieć tę samą wartość. Aby znaleźć niewiadomą, wykonuj to samo działanie po obu stronach.", analogy: "Wyobraź sobie wagę: jeśli zdejmiesz 3 kg z lewej szalki, zdejmij też 3 kg z prawej, aby zachować równowagę.", example: "x + 3 = 8. Odejmij 3 po obu stronach: x = 8 − 3, więc x = 5.", quiz: "Spróbuj rozwiązać równanie x + 6 = 14. Jakie działanie wykonasz po obu stronach?" },
     { keys: ["procent", "%"], title: "Procenty", explain: "Procent znaczy „na sto”. 25% to 25 ze 100, czyli jedna czwarta całości. Aby obliczyć procent z liczby, zamień procent na ułamek dziesiętny i pomnóż.", analogy: "Rabat 20% oznacza, że z każdych 100 zł odejmujesz 20 zł.", example: "10% z 80 = 0,10 × 80 = 8.", quiz: "Ile wynosi 50% z 36? Podpowiedź: 50% to połowa." },
-    { keys: ["fotosyntez", "chlorofil", "chloroplast"], title: "Fotosynteza", explain: "Roślina wykorzystuje energię światła, wodę pobraną z gleby i dwutlenek węgla z powietrza, żeby wytworzyć cukier (pokarm). Przy okazji uwalnia tlen.", analogy: "Liść działa jak mała kuchnia na energię słoneczną: woda i CO₂ są składnikami, światło uruchamia przepis, a powstają cukier i tlen.", example: "W skrócie: woda + dwutlenek węgla + światło → cukier + tlen.", quiz: "Jakiego gazu roślina potrzebuje z powietrza do fotosyntezy?" },
+    { keys: ["fotosyntez", "chlorofil", "chloroplast"], title: "Fotosynteza", explain: "Roślina wykorzystuje energię światła, wodę pobraną z gleby i dwutlenek węgla z powietrza, aby wytworzyć cukier (pokarm). Przy okazji uwalnia tlen.", analogy: "Liść działa jak mała kuchnia zasilana energią słoneczną: woda i CO₂ są składnikami, światło uruchamia przepis, a powstają cukier i tlen.", example: "W skrócie: woda + dwutlenek węgla + światło → cukier + tlen.", quiz: "Jakiego gazu roślina potrzebuje z powietrza do fotosyntezy?" },
     { keys: ["komork", "komórk", "organell"], title: "Komórka", explain: "Komórka to najmniejsza jednostka, która potrafi wykonywać czynności życiowe. Błona komórkowa kontroluje, co wchodzi i wychodzi, a jądro przechowuje instrukcje dla komórki.", analogy: "Komórka przypomina miasto: błona to granica i brama, jądro to centrum zarządzania, a mitochondria dostarczają energię.", example: "Komórki roślin mają dodatkowo ścianę komórkową i chloroplasty, których nie mają typowe komórki zwierzęce.", quiz: "Która część komórki działa jak centrum zarządzania?" },
-    { keys: ["atom", "proton", "neutron", "elektron"], title: "Atom", explain: "Atom składa się z jądra (protony o ładunku dodatnim i neutrony bez ładunku) oraz elektronów o ładunku ujemnym poruszających się wokół jądra.", analogy: "Pomyśl o jądrze jak o ciężkim środku układu, a o elektronach jak o lekkich cząstkach otaczających ten środek.", example: "W obojętnym atomie wodoru jest jeden proton i jeden elektron.", quiz: "Które cząstki w atomie mają ładunek ujemny?" },
+    { keys: ["atom", "proton", "neutron", "elektron"], title: "Atom", explain: "Atom składa się z jądra, w którym znajdują się protony o ładunku dodatnim oraz neutrony bez ładunku. Wokół jądra poruszają się elektrony o ładunku ujemnym.", analogy: "Pomyśl o jądrze jak o ciężkim środku układu, a o elektronach jak o lekkich cząstkach, które je otaczają.", example: "W obojętnym atomie wodoru znajduje się jeden proton i jeden elektron.", quiz: "Które cząstki w atomie mają ładunek ujemny?" },
     { keys: ["newton", "siła", "sila", "przyspieszeni", "ruch"], title: "Siła i ruch", explain: "Siła może zmienić ruch lub kształt przedmiotu. Im większa siła działa na tę samą masę, tym większe przyspieszenie. Zapisujemy to jako F = m × a.", analogy: "Łatwiej rozpędzić pusty wózek niż ciężko załadowany — ta sama siła daje lżejszemu większe przyspieszenie.", example: "Na masę 2 kg działa siła 6 N. Przyspieszenie wynosi a = F/m = 6/2 = 3 m/s².", quiz: "Co mocniej przyspieszy przy tej samej sile: lekki czy ciężki wózek?" },
-    { keys: ["obieg wody", "parowani", "skraplani", "opad"], title: "Obieg wody", explain: "Słońce ogrzewa wodę, która paruje. Para w atmosferze ochładza się i skrapla w chmury. Potem woda spada jako deszcz lub śnieg i wraca do rzek, jezior oraz mórz.", analogy: "To naturalna pętla dostaw: woda wyrusza w powietrze, zbiera się w chmurach i wraca na ziemię.", example: "Kałuża po deszczu znika w słońcu, bo jej woda paruje.", quiz: "Co dostarcza energii, która napędza obieg wody?" },
-    { keys: ["zdanie złożone", "zdanie pojedyncze", "orzeczeni", "podmiot"], title: "Części zdania", explain: "Podmiot wskazuje, kto lub co wykonuje czynność, a orzeczenie mówi, co robi podmiot albo w jakim jest stanie.", analogy: "W zdaniu „Kot śpi” kot odpowiada na pytanie „kto?”, a śpi — „co robi?”.", example: "W „Ola czyta książkę” podmiotem jest Ola, a orzeczeniem — czyta.", quiz: "W zdaniu „Pies biegnie szybko” wskaż podmiot i orzeczenie." },
+    { keys: ["obieg wody", "parowani", "skraplani", "opad"], title: "Obieg wody", explain: "Słońce ogrzewa wodę, która paruje. Para wodna w atmosferze ochładza się i skrapla, tworząc chmury. Następnie woda spada jako deszcz lub śnieg i wraca do rzek, jezior oraz mórz.", analogy: "To naturalny obieg: woda unosi się do atmosfery, gromadzi w chmurach, a potem wraca na ziemię.", example: "Kałuża po deszczu znika w słońcu, ponieważ zawarta w niej woda paruje.", quiz: "Co dostarcza energii napędzającej obieg wody?" },
+    { keys: ["zdanie złożone", "zdanie pojedyncze", "orzeczeni", "podmiot"], title: "Części zdania", explain: "Podmiot wskazuje, kto lub co wykonuje czynność, a orzeczenie mówi, co robi podmiot albo w jakim jest stanie.", analogy: "W zdaniu „Kot śpi” kot odpowiada na pytanie „kto?”, a wyraz „śpi” — na pytanie „co robi?”.", example: "W zdaniu „Ola czyta książkę” podmiotem jest Ola, a orzeczeniem — wyraz „czyta”.", quiz: "W zdaniu „Pies biegnie szybko” wskaż podmiot i orzeczenie." },
     { keys: ["czas przeszły", "czas teraźniejszy", "czas przyszły", "czasy angielskie", "past simple", "present simple", "future simple"], title: "Czasy gramatyczne", explain: "Czasownik pokazuje, kiedy dzieje się czynność: w przeszłości, teraz lub w przyszłości. Najpierw ustal, kiedy wydarzenie ma miejsce, dopiero potem dobierz formę czasownika.", analogy: "To jak datownik do zdania: pomaga ustawić wydarzenie na osi czasu.", example: "„Wczoraj czytałem” — przeszłość; „Teraz czytam” — teraźniejszość; „Jutro będę czytać” — przyszłość.", quiz: "W którym czasie jest zdanie: „Jutro odwiedzę babcię”?" },
     { keys: ["druga wojna", "ii wojna", "pierwsza wojna", "i wojna", "historia"], title: "Jak uczyć się historii", explain: "W historii połącz cztery elementy: kiedy (daty), gdzie (miejsce), dlaczego (przyczyny) i co się zmieniło (skutki). Same daty łatwiej zapamiętać, kiedy mają sens w opowieści.", analogy: "Każde wydarzenie historyczne to rozdział opowieści z bohaterami, przyczyną i konsekwencjami.", example: "Ułóż krótką oś czasu z trzema wydarzeniami i dodaj do każdego po jednej przyczynie oraz jednym skutku.", quiz: "Jakie pytanie pomaga zrozumieć, dlaczego wydarzenie historyczne się zaczęło?" },
-    { keys: ["kontynent", "geografi", "stolica", "rzeka"], title: "Jak uczyć się geografii", explain: "W geografii łącz miejsce z jego cechą: ukształtowaniem terenu, klimatem, wodą lub działalnością ludzi. Korzystaj z mapy i porównuj regiony zamiast zapamiętywać oderwane listy.", analogy: "Mapa to plan okolicy: symbole i kolory opowiadają, co znajduje się w danym miejscu.", example: "Zapamiętując państwo, pokaż je na mapie, wskaż sąsiadów i nazwij stolicę.", quiz: "Co łatwiej zapamiętać: samą nazwę rzeki czy jej położenie na mapie?" },
-    { keys: ["kwas", "zasada", "ph", "odczyn"], title: "Kwasy i zasady", explain: "Skala pH opisuje odczyn roztworu. pH poniżej 7 oznacza odczyn kwaśny, 7 — obojętny, a powyżej 7 — zasadowy.", analogy: "Skala pH działa jak suwak: poniżej środka jest kwaśno, środek jest neutralny, powyżej — zasadowo.", example: "Sok z cytryny ma odczyn kwaśny, czysta woda w przybliżeniu obojętny.", quiz: "Czy roztwór o pH 9 jest kwaśny, obojętny czy zasadowy?" },
-    { keys: ["dzielenie pisemne", "mnożenie pisemne", "tabliczka mnożenia"], title: "Działania pisemne", explain: "Zapisz liczby jedna pod drugą, wyrównując miejsca jedności, dziesiątek i setek. Obliczaj od prawej strony, a przeniesione wartości dopisuj przy następnej kolumnie.", analogy: "Każda kolumna to osobny rząd siedzeń: jedności siedzą pod jednościami, dziesiątki pod dziesiątkami.", example: "Przy 28 + 17 najpierw dodaj jedności (8 + 7 = 15), zapisz 5 i przenieś 1 dziesiątkę.", quiz: "Dlaczego przy dodawaniu pisemnym wyrównujemy cyfry w kolumnach?" },
+    { keys: ["kontynent", "geografi", "stolica", "rzeka"], title: "Jak uczyć się geografii", explain: "W geografii łącz miejsce z jego cechą: ukształtowaniem terenu, klimatem, wodą lub działalnością ludzi. Korzystaj z mapy i porównuj regiony zamiast zapamiętywać oderwane listy.", analogy: "Mapa to plan okolicy: symbole i kolory opowiadają, co znajduje się w danym miejscu.", example: "Aby zapamiętać państwo, pokaż je na mapie, wskaż sąsiadów i nazwij stolicę.", quiz: "Co łatwiej zapamiętać: samą nazwę rzeki czy jej położenie na mapie?" },
+    { keys: ["kwas", "zasada", "ph", "odczyn"], title: "Kwasy i zasady", explain: "Skala pH opisuje odczyn roztworu. pH poniżej 7 oznacza odczyn kwaśny, 7 — obojętny, a powyżej 7 — zasadowy.", analogy: "Skala pH działa jak suwak: poniżej środka odczyn jest kwaśny, w środku — obojętny, a powyżej — zasadowy.", example: "Sok z cytryny ma odczyn kwaśny, a czysta woda — w przybliżeniu obojętny.", quiz: "Czy roztwór o pH 9 jest kwaśny, obojętny czy zasadowy?" },
+    { keys: ["dzielenie pisemne", "mnożenie pisemne", "tabliczka mnożenia"], title: "Działania pisemne", explain: "Zapisz liczby jedna pod drugą, ustawiając cyfry jedności, dziesiątek i setek w odpowiednich kolumnach. Obliczaj od prawej strony, a przeniesione wartości zapisuj nad kolejną kolumną.", analogy: "Każda kolumna to osobny rząd siedzeń: jedności siedzą pod jednościami, dziesiątki pod dziesiątkami.", example: "Przy dodawaniu 28 + 17 najpierw dodaj jedności (8 + 7 = 15), zapisz 5 i przenieś 1 dziesiątkę.", quiz: "Dlaczego przy dodawaniu pisemnym ustawiamy cyfry w kolumnach?" },
     { keys: ["uklad sloneczny", "układ słoneczny", "planeta", "kosmos", "astronomi"], title: "Układ Słoneczny", explain: "W centrum Układu Słonecznego znajduje się Słońce. Planety krążą wokół niego po orbitach. Ziemia jest trzecią planetą od Słońca.", analogy: "Wyobraź sobie Słońce jako latarnię, a planety jako wędrowców poruszających się po swoich ścieżkach wokół niej.", example: "Kolejność od Słońca: Merkury, Wenus, Ziemia, Mars, Jowisz, Saturn, Uran, Neptun.", quiz: "Która planeta jest najbliżej Słońca?" },
     { keys: ["metafor", "porownani", "porównani", "epitet", "srodek stylistyczny", "środek stylistyczny"], title: "Środki stylistyczne", explain: "Środek stylistyczny to sposób, w jaki autor ożywia tekst. Porównanie zestawia dwie rzeczy (często ze słowem „jak”), a metafora mówi o jednej rzeczy tak, jakby była inną.", analogy: "To literackie filtry: pomagają czytelnikowi zobaczyć obraz lub poczuć emocję mocniej.", example: "„Lekki jak piórko” to porównanie; „morze świateł” to metafora.", quiz: "Czy w wyrażeniu „szybki jak wiatr” jest porównanie czy metafora?" },
     { keys: ["energia", "elektrycz", "obwod", "obwód", "prad", "prąd"], title: "Energia i prąd elektryczny", explain: "Prąd elektryczny to uporządkowany ruch ładunków. Żeby popłynął, obwód musi być zamknięty: źródło (np. bateria), przewody i odbiornik tworzą pełną drogę.", analogy: "Prąd w zamkniętym obwodzie przypomina wodę krążącą w szczelnej rurze napędzanej pompą.", example: "Jeśli wyłącznik jest otwarty, droga jest przerwana i żarówka nie świeci.", quiz: "Co się stanie z żarówką, gdy przerwiesz obwód?" }
@@ -434,7 +434,7 @@
     const progressPercent = progress.total ? Math.round((progress.completed / progress.total) * 100) : 0;
     const progressBox = $("#taskProgress");
     progressBox.hidden = !progress.total;
-    $("#taskProgressLabel").textContent = `Postęp: ${progressPercent}% · Pozostało: ${progress.remaining}`;
+    $("#taskProgressLabel").textContent = `Ukończone tematy: ${progress.completed} · Pozostało: ${progress.remaining}`;
     $("#taskProgressPercent").textContent = `${progressPercent}%`;
     const progressBar = $("#taskProgressBar");
     progressBar.style.width = `${progressPercent}%`;
@@ -442,7 +442,7 @@
     if (!sorted.length) {
       const empty = document.createElement("li");
       empty.className = "empty-list";
-      empty.textContent = state.subjects.length ? "Dodaj dział i wszystkie tematy powyżej, a rozplanujemy je przed testem." : "Dodaj przedmiot, a następnie dział i listę tematów.";
+      empty.textContent = state.subjects.length ? "Dodaj dział i wypisz wszystkie tematy, a rozplanujemy naukę przed wybranym terminem." : "Dodaj przedmiot, a następnie dział i listę tematów.";
       list.append(empty);
     }
     sorted.forEach((task) => {
@@ -507,7 +507,7 @@
           preview.className = "task-photo-preview";
           preview.setAttribute("aria-label", `Otwórz zdjęcie ${photoIndex + 1}: ${task.title}`);
           const image = document.createElement("img");
-          image.alt = `Zdjęcie materiału ${photoIndex + 1}`;
+          image.alt = `Zdjęcie do tematu: ${photoIndex + 1}`;
           preview.append(image);
           preview.addEventListener("click", () => {
             if (!image.src) return;
@@ -542,7 +542,7 @@
       photoInput.accept = "image/*";
       photoInput.multiple = true;
       photoInput.hidden = true;
-      photoInput.setAttribute("aria-label", `Wybierz zdjęcia materiału: ${task.title}`);
+      photoInput.setAttribute("aria-label", `Wybierz zdjęcia do tematu: ${task.title}`);
       photoInput.addEventListener("change", async () => {
         const files = Array.from(photoInput.files || []);
         photoInput.value = "";
@@ -551,21 +551,21 @@
       const addPhoto = document.createElement("button");
       addPhoto.type = "button";
       addPhoto.className = "task-add-photo";
-      addPhoto.setAttribute("aria-label", `Dodaj zdjęcia materiału: ${task.title}`);
-      addPhoto.title = "Dodaj zdjęcia materiału";
+      addPhoto.setAttribute("aria-label", `Dodaj zdjęcia do tematu: ${task.title}`);
+      addPhoto.title = "Dodaj zdjęcia do tematu";
       addPhoto.textContent = "＋";
       addPhoto.addEventListener("click", () => photoInput.click());
       const edit = document.createElement("button");
       edit.type = "button";
       edit.setAttribute("aria-label", `Edytuj ${task.title}`);
-      edit.title = "Edytuj zadanie";
+      edit.title = "Edytuj temat";
       edit.textContent = "✎";
       edit.addEventListener("click", () => editTask(task.id));
       const remove = document.createElement("button");
       remove.type = "button";
       remove.className = "delete-task";
       remove.setAttribute("aria-label", `Usuń ${task.title}`);
-      remove.title = "Usuń zadanie";
+      remove.title = "Usuń temat";
       remove.textContent = "×";
       remove.addEventListener("click", () => removeTask(task.id));
       actions.append(photoInput, addPhoto, edit, remove);
@@ -584,7 +584,7 @@
     });
     createPlan(false);
     setMascotMood(completed ? "celebrating" : "planning", 1800);
-    showToast(completed ? "Materiał oznaczono jako ukończony. Świetna robota! ✨" : "Materiał znów jest do zrobienia. Plan został zaktualizowany.");
+    showToast(completed ? "Temat oznaczono jako ukończony. Świetna robota! ✨" : "Temat znów jest do przerobienia. Plan został zaktualizowany.");
   }
 
   function renderAvailability() {
@@ -612,7 +612,7 @@
       add.className = "availability-add";
       add.dataset.day = String(index);
       add.dataset.action = "add";
-      add.textContent = "+ Dodaj godziny";
+      add.textContent = "+ Dodaj przedział";
       add.setAttribute("aria-label", `Dodaj godziny nauki: ${DAY_FULL_NAMES[index]}`);
       dayName.append(add);
       heading.append(dayName);
@@ -770,7 +770,7 @@
     $("#timeStat").innerHTML = `${weeklyMinutes} <small>min ${periodLabel}</small>`;
     $("#sessionStat").innerHTML = `${weeklyCount} <small>${polishCount(weeklyCount, ["sesja", "sesje", "sesji"])}</small>`;
     const progress = taskProgress();
-    $("#materialStat").innerHTML = `${progress.remaining} <small>${polishCount(progress.remaining, ["zadanie", "zadania", "zadań"])}</small>`;
+    $("#materialStat").innerHTML = `${progress.remaining} <small>${polishCount(progress.remaining, ["temat", "tematy", "tematów"])}</small>`;
     document.querySelector(".stats-grid .stat-card:first-child .stat-foot").textContent = `Ukończono: ${progress.completed} · Pozostało: ${progress.remaining}`;
     $("#todayLabel").textContent = planView === "day"
       ? fullFormatter.format(selectedDate).toLocaleUpperCase("pl-PL")
@@ -804,7 +804,7 @@
     messages.replaceChildren();
     $("#conversationTitle").textContent = state.currentChat.title || "Nowa rozmowa";
     if (!state.currentChat.messages.length) {
-      addChatMessage("assistant", "Cześć! Jestem Eduo ✨ Napisz, co sprawia Ci trudność. Wyjaśnię temat prosto, pokażę przykład i pomogę Ci go zrozumieć.\n\n— Eduo", "idle");
+      addChatMessage("assistant", "Cześć! Jestem Eduo ✨ Napisz, co sprawia Ci trudność. Wyjaśnię temat prostym językiem, podam przykład i pomogę Ci go zrozumieć.\n\n— Eduo", "idle");
       return;
     }
     state.currentChat.messages.forEach((message) => addChatMessage(message.role, message.text, message.mood || "idle"));
@@ -967,7 +967,7 @@
     const activeLink = document.querySelector(`.main-nav .nav-link[data-view="${viewName}"]`);
     const label = activeLink?.cloneNode(true);
     label?.querySelectorAll(".nav-icon, .nav-count").forEach((element) => element.remove());
-    $(".breadcrumb strong").textContent = label?.textContent.trim() || "Mój tydzień";
+    $(".breadcrumb strong").textContent = label?.textContent.trim() || "Mój plan";
     if (window.location.hash !== `#${viewName}`) history.replaceState(null, "", `#${viewName}`);
   }
 
@@ -1358,17 +1358,17 @@
     if (showFeedback) {
       if (unscheduled.length) {
         $("#planMessage").className = "plan-message warning";
-        $("#planMessage").textContent = `Brakuje czasu na ${unscheduled.length} ${polishCount(unscheduled.length, ["zadanie", "zadania", "zadań"])} przed terminem. Wskaż dodatkowe godziny dostępności lub skróć czas nauki.`;
-        showToast("Plan zaktualizowany — nie wszystkie zadania zmieściły się przed terminem.");
+        $("#planMessage").textContent = `Brakuje czasu, aby zaplanować ${unscheduled.length} ${polishCount(unscheduled.length, ["temat", "tematy", "tematów"])} przed terminem. Dodaj więcej godzin dostępności lub skróć czas nauki.`;
+        showToast("Plan został zaktualizowany, ale nie udało się rozłożyć nauki ze wszystkich tematów do terminu.");
       } else if (generated.length || locked.length) {
         $("#planMessage").className = "plan-message";
         const sessionCount = generated.length + locked.length;
-        $("#planMessage").textContent = `Gotowe! W planie są ${sessionCount} ${polishCount(sessionCount, ["sesja", "sesje", "sesji"])} nauki rozłożone na Twoje wolne terminy.`;
+        $("#planMessage").textContent = `Gotowe! Zaplanowano ${sessionCount} ${polishCount(sessionCount, ["sesję", "sesje", "sesji"])} nauki w dostępnych terminach.`;
         showToast("Twój plan nauki jest gotowy ✦");
       } else {
         $("#planMessage").className = "plan-message";
-        $("#planMessage").textContent = pending.length ? "Nie ma już wolnych przedziałów na naukę. Zaktualizuj swoją dostępność." : "Dodaj materiały z terminem testu, a ułożymy plan nauki.";
-        showToast(pending.length ? "Brak wolnych przedziałów — zaktualizuj swoją dostępność." : "Dodaj zadania, aby przygotować plan.");
+        $("#planMessage").textContent = pending.length ? "Nie ma już wolnych przedziałów na naukę. Zaktualizuj swoją dostępność." : "Dodaj tematy i datę sprawdzianu lub pracy, a ułożymy plan nauki.";
+        showToast(pending.length ? "Brak wolnych przedziałów — zaktualizuj swoją dostępność." : "Dodaj tematy, aby przygotować plan.");
       }
     } else {
       $("#planMessage").className = "plan-message";
@@ -1418,7 +1418,7 @@
     const subject = subjectFor(id);
     if (!subject) return;
     const linked = state.tasks.filter((task) => task.subjectId === id);
-    if (!window.confirm(linked.length ? `Usunąć przedmiot „${subject.name}” wraz z przypisanymi zadaniami?` : `Usunąć przedmiot „${subject.name}”?`)) return;
+    if (!window.confirm(linked.length ? `Usunąć przedmiot „${subject.name}” wraz z przypisanymi tematami?` : `Usunąć przedmiot „${subject.name}”?`)) return;
     const taskIds = new Set(linked.map((task) => task.id));
     const photoIds = new Set(linked.flatMap((task) => [
       ...(Array.isArray(task.photoIds) ? task.photoIds : []),
@@ -1489,10 +1489,10 @@
         return;
       }
       renderTasks();
-      showToast(`Dodano ${photoIds.length} ${photoIds.length === 1 ? "zdjęcie" : "zdjęcia"} materiału.`);
+      showToast(`Dodano ${polishCount(photoIds.length, ["zdjęcie", "zdjęcia", "zdjęć"])} do materiału.`);
     } catch (error) {
-      console.error("Nie udało się dodać zdjęcia materiału.", error);
-      showToast(error.message || "Nie udało się dodać zdjęcia materiału.");
+      console.error("Nie udało się dodać zdjęcia do materiału.", error);
+      showToast(error.message || "Nie udało się dodać zdjęcia do materiału.");
     }
   }
 
@@ -1547,7 +1547,7 @@
       return;
     }
     if (!DIFFICULTY_DURATIONS[difficulty]) {
-      showToast("Wybierz poziom trudności materiału.");
+      showToast("Wybierz poziom trudności działu.");
       return;
     }
     if (!ASSESSMENT_LABELS[assessmentType] || !dueDate) {
@@ -1561,7 +1561,7 @@
     }
     const duration = DIFFICULTY_DURATIONS[difficulty];
     if (topics.length > duration / 5) {
-      showToast(`Każdy temat potrzebuje co najmniej 5 min. Przy tym poziomie trudności możesz dodać maksymalnie ${duration / 5} tematów.`);
+      showToast(`Na każdy temat przeznaczamy co najmniej 5 min. Przy tym poziomie trudności możesz dodać najwyżej ${duration / 5} tematów.`);
       $("#taskTopics").focus();
       return;
     }
@@ -1599,27 +1599,27 @@
       $("#taskDueDate").required = false;
       createPlan(true);
     } catch (error) {
-      console.error("Nie udało się dodać zadania ze zdjęciem.", error);
-      showToast(error.message || "Nie udało się dodać zdjęcia materiału.");
+      console.error("Nie udało się dodać tematów ani zapisać zdjęć.", error);
+      showToast(error.message || "Nie udało się dodać tematów ani zapisać zdjęć.");
     }
   }
 
   function editTask(id) {
     const task = taskFor(id);
     if (!task) return;
-    const title = window.prompt("Zmień nazwę zadania:", task.title);
+    const title = window.prompt("Zmień nazwę tematu:", task.title);
     if (title === null) return;
     const cleanTitle = title.trim();
-    if (!cleanTitle) return showToast("Nazwa zadania nie może być pusta.");
+    if (!cleanTitle) return showToast("Nazwa tematu nie może być pusta.");
     task.title = cleanTitle;
     saveState();
     renderAll();
-    showToast("Zaktualizowano zadanie.");
+    showToast("Zaktualizowano nazwę tematu.");
   }
 
   async function removeTask(id) {
     const task = taskFor(id);
-    if (!task || !window.confirm(`Usunąć zadanie „${task.title}” i jego sesje z planu?`)) return;
+    if (!task || !window.confirm(`Usunąć temat „${task.title}” i powiązane z nim sesje z planu?`)) return;
     const photoIds = new Set([
       ...(Array.isArray(task.photoIds) ? task.photoIds : []),
       ...(Array.isArray(task.chapterPhotoIds) ? task.chapterPhotoIds : [])
@@ -1642,8 +1642,8 @@
       try {
         await deletePhoto(photoId);
       } catch (error) {
-        console.error("Nie udało się usunąć zdjęcia powiązanego z zadaniem.", error);
-        showToast("Zadanie usunięto, ale nie udało się usunąć jednego ze zdjęć.");
+        console.error("Nie udało się usunąć zdjęcia powiązanego z tematem.", error);
+        showToast("Temat usunięto, ale nie udało się usunąć jednego ze zdjęć.");
       }
     }
     renderAll();
@@ -1672,7 +1672,7 @@
     const blockedTime = { date: session.date, start: session.start, end: session.end };
     state.sessions = state.sessions.filter((item) => item.id !== id);
     const overflow = createPlan(false, [blockedTime]);
-    showToast(overflow ? "Przeniesiono zadanie — przed terminem brakuje już wolnego czasu." : "Nic nie szkodzi — zadanie ma nowy termin w planie.");
+    showToast(overflow ? "Sesję przeniesiono, ale przed terminem brakuje czasu na cały temat." : "Nic nie szkodzi — sesja ma nowy termin w planie.");
   }
 
   function updateAvailability(event) {
@@ -1736,7 +1736,7 @@
     saveState();
     if (state.generated) replanAllTasks();
     else renderAll();
-    showToast("Zapisano Twoją dostępność i uaktualniono plan.");
+    showToast("Zapisano Twoją dostępność i zaktualizowano plan.");
   }
 
   async function sendChat(event, suggestedText) {
@@ -1923,6 +1923,6 @@
     createPlan(true);
   }
   if (state.generated && !state.sessions.some((session) => taskFor(session.taskId) && !session.completed) && state.tasks.some((task) => !taskIsComplete(task))) {
-    $("#planMessage").textContent = "Nie ma już sesji w planie. Kliknij „Odśwież plan”, aby znaleźć wolne terminy przed terminami testów.";
+    $("#planMessage").textContent = "Nie ma już zaplanowanych sesji. Kliknij „Odśwież plan”, aby ponownie rozłożyć naukę przed wybranymi terminami.";
   }
 })();
