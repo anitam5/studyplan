@@ -50,6 +50,8 @@
   let mascotTimer;
   let mascotIdleTimer;
   let mascotInstanceCount = 0;
+  let chatIdleTimer;
+  let chatLastActivityAt = 0;
   let chatRequestPending = false;
   let selectedArchiveId = null;
   let welcomeStarted = false;
@@ -65,6 +67,7 @@
     "30d": 30 * 24 * 60 * 60 * 1000,
     "90d": 90 * 24 * 60 * 60 * 1000
   };
+  const CHAT_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
 
   function createConversation(messages = []) {
     const now = new Date().toISOString();
@@ -928,13 +931,41 @@
   function archiveCurrentConversation() {
     if (!state.currentChat.messages.length) return;
     state.currentChat.updatedAt = new Date().toISOString();
-    state.chatSessions.push(state.currentChat);
+    const existingIndex = state.chatSessions.findIndex((conversation) => conversation.id === state.currentChat.id);
+    if (existingIndex >= 0) state.chatSessions[existingIndex] = state.currentChat;
+    else state.chatSessions.push(state.currentChat);
+  }
+
+  function resetChatIdleTimer() {
+    clearTimeout(chatIdleTimer);
+    if (!state.currentChat.messages.length) return;
+    chatLastActivityAt = Date.now();
+    chatIdleTimer = setTimeout(archiveIdleConversation, CHAT_IDLE_TIMEOUT_MS);
+  }
+
+  function archiveIdleConversation() {
+    const remaining = CHAT_IDLE_TIMEOUT_MS - (Date.now() - chatLastActivityAt);
+    if (remaining > 0) {
+      chatIdleTimer = setTimeout(archiveIdleConversation, remaining);
+      return;
+    }
+    if (!state.currentChat.messages.length) return;
+    clearTimeout(chatIdleTimer);
+    const conversationId = state.currentChat.id;
+    archiveCurrentConversation();
+    selectedArchiveId = conversationId;
+    state.currentChat = createConversation();
+    saveState();
+    renderChat();
+    renderArchive();
+    showToast("Rozmowę przeniesiono do archiwum po 5 minutach bezczynności.");
   }
 
   function startNewConversation() {
     if (chatRequestPending) return;
     archiveCurrentConversation();
     state.currentChat = createConversation();
+    resetChatIdleTimer();
     selectedArchiveId = null;
     saveState();
     renderChat();
@@ -952,6 +983,8 @@
     if (index < 0) return;
     archiveCurrentConversation();
     state.currentChat = state.chatSessions.splice(index, 1)[0];
+    state.currentChat.updatedAt = new Date().toISOString();
+    resetChatIdleTimer();
     selectedArchiveId = null;
     saveState();
     renderChat();
@@ -1749,6 +1782,7 @@
     state.currentChat.messages.push({ role: "user", text: question, mood: "idle" });
     if (state.currentChat.title === "Nowa rozmowa") state.currentChat.title = question.slice(0, 48);
     state.currentChat.updatedAt = new Date().toISOString();
+    resetChatIdleTimer();
     input.value = "";
     chatRequestPending = true;
     $("#sendChatBtn").disabled = true;
@@ -1770,6 +1804,7 @@
       const mood = isMotivation ? "motivating" : "explaining";
       state.currentChat.messages.push({ role: "assistant", text: result.reply.trim(), mood });
       state.currentChat.updatedAt = new Date().toISOString();
+      resetChatIdleTimer();
       saveState();
       renderChat();
       renderArchive();
@@ -1882,6 +1917,8 @@
     else if (button.dataset.action === "remove") removeAvailabilityInterval(dayIndex, Number(button.dataset.interval));
   });
   $("#chatForm").addEventListener("submit", (event) => sendChat(event));
+  $("#chatInput").addEventListener("input", resetChatIdleTimer);
+  $("#chatInput").addEventListener("focus", resetChatIdleTimer);
   $("#newChatBtn").addEventListener("click", startNewConversation);
   $("#archiveRetention").addEventListener("change", (event) => {
     const selected = event.target.value;
@@ -1905,10 +1942,16 @@
   window.addEventListener("hashchange", () => switchView(window.location.hash.slice(1)));
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) clearTimeout(mascotIdleTimer);
-    else if ($("#mascotHome").classList.contains("mascot--idle")) scheduleMascotGesture();
+    else {
+      if ($("#mascotHome").classList.contains("mascot--idle")) scheduleMascotGesture();
+      if (state.currentChat.messages.length && Date.now() - chatLastActivityAt >= CHAT_IDLE_TIMEOUT_MS) archiveIdleConversation();
+    }
   });
 
   loadState();
+  archiveCurrentConversation();
+  state.currentChat = createConversation();
+  saveState();
   setDashboardGreeting();
   $("#nexiIntroMascot").append(makeMascot());
   $("#mascotHome").append(makeMascot());
