@@ -1203,10 +1203,13 @@
     if (["mobile", "desktop"].includes(deviceMode)) applyDeviceMode(deviceMode);
 
     if (completed) {
-      document.body.classList.remove("intro-open", "device-choice-open");
+      document.body.classList.remove("device-choice-open");
+      document.body.classList.add("intro-open");
       $("#deviceChoice").hidden = true;
-      $("#nexiWelcome").hidden = true;
-      $("#appShell").inert = false;
+      $("#nexiWelcome").hidden = false;
+      $("#appShell").inert = true;
+      welcomeStarted = true;
+      startWelcomeIntro();
       return;
     }
 
