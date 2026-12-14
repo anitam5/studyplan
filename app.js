@@ -1,4 +1,4 @@
-(() => {
+(async () => {
   const STORAGE_KEY = "planer-nauki-v1";
   const ONBOARDING_KEY = "estudyante-onboarding-complete-v1";
   const DEVICE_MODE_KEY = "estudyante-device-mode-v1";
@@ -59,7 +59,7 @@
   let weekStart = mondayOf(new Date());
   let planView = "week";
   let selectedDate = new Date(new Date().getFullYear(), new Date().getMonth(), new Date().getDate());
-  let state = { subjects: [], tasks: [], sessions: [], availability: defaultAvailability(), generated: false, archiveRetention: "off", currentChat: createConversation(), chatSessions: [] };
+  let state = createEmptyState();
 
   const ARCHIVE_RETENTION_MS = {
     "5h": 5 * 60 * 60 * 1000,
@@ -68,6 +68,19 @@
     "90d": 90 * 24 * 60 * 60 * 1000
   };
   const CHAT_IDLE_TIMEOUT_MS = 5 * 60 * 1000;
+
+  function createEmptyState() {
+    return {
+      subjects: [],
+      tasks: [],
+      sessions: [],
+      availability: defaultAvailability(),
+      generated: false,
+      archiveRetention: "off",
+      currentChat: createConversation(),
+      chatSessions: []
+    };
+  }
 
   function createConversation(messages = []) {
     const now = new Date().toISOString();
@@ -248,6 +261,19 @@
       transaction.onabort = () => reject(transaction.error || new Error("Usuwanie zdjęcia zostało przerwane."));
     });
     photoUrls.delete(id);
+  }
+
+  async function clearStoredPhotos() {
+    photoUrls.clear();
+    if (!("indexedDB" in window)) return;
+    const database = await openPhotoDatabase();
+    await new Promise((resolve, reject) => {
+      const transaction = database.transaction(PHOTO_STORE_NAME, "readwrite");
+      transaction.objectStore(PHOTO_STORE_NAME).clear();
+      transaction.oncomplete = resolve;
+      transaction.onerror = () => reject(transaction.error || new Error("Nie udało się wyczyścić zdjęć materiałów."));
+      transaction.onabort = () => reject(transaction.error || new Error("Czyszczenie zdjęć materiałów zostało przerwane."));
+    });
   }
 
   async function compressPhoto(file) {
@@ -1084,6 +1110,7 @@
 
   function openDeviceChoice() {
     $("#appShell").inert = true;
+    $("#deviceChoice").inert = false;
     $("#deviceChoice").hidden = false;
     document.body.classList.add("device-choice-open");
     $('.device-choice-option[data-device-mode="mobile"]').focus();
@@ -1957,9 +1984,15 @@
     }
   });
 
+  $("#deviceChoice").inert = true;
   loadState();
-  state.chatSessions = [];
-  state.currentChat = createConversation();
+  state = createEmptyState();
+  try {
+    await clearStoredPhotos();
+  } catch (error) {
+    console.error("Nie udało się wyczyścić zapisanych zdjęć materiałów.", error);
+    showToast("Nie udało się wyczyścić zdjęć materiałów. Zamknij inne karty aplikacji i odśwież stronę.");
+  }
   saveState();
   setDashboardGreeting();
   $("#nexiIntroMascot").append(makeMascot());

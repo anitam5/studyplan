@@ -180,7 +180,7 @@
       <section id="view-archive" class="app-view">
         <section class="panel archive-panel">
           <div class="panel-heading"><div><p class="eyebrow">ZAPISANE ROZMOWY</p><h2>Archiwum Eduo</h2></div><span id="archiveCountHeading" class="counter-pill">0</span></div>
-          <p class="panel-description">Rozmowy z tej wizyty możesz kontynuować lub usuwać tutaj. Po odświeżeniu strony albo ponownym wejściu historia czatu zostanie wyczyszczona.</p>
+          <p class="panel-description">Rozmowy z tej wizyty możesz kontynuować lub usuwać tutaj. Po odświeżeniu strony albo ponownym wejściu zostaną wyczyszczone rozmowy, przedmioty, materiały, plan i dostępność.</p>
           <div class="archive-retention">
             <div><label for="archiveRetention">Automatyczne usuwanie starych rozmów</label><p>Czas liczy się od ostatniej aktywności w rozmowie.</p></div>
             <select id="archiveRetention">
@@ -194,7 +194,7 @@
           <div class="archive-layout"><div id="archiveList" class="archive-list"></div><div id="archivePreview" class="archive-preview"><div class="empty-list">Wybierz rozmowę z archiwum, aby ją przeczytać.</div></div></div>
         </section>
       </section>
-      <footer>Plan i archiwum zapisują się na tym urządzeniu; wiadomości do Eduo trafiają do dostawcy AI <span>·</span> Ucz się mądrze, nie dłużej ✦</footer>
+      <footer>Dane planera i rozmowy są czyszczone po odświeżeniu strony; ustawienia układu pozostają zapisane. Wiadomości do Eduo trafiają do dostawcy AI <span>·</span> Ucz się mądrze, nie dłużej ✦</footer>
     </main>
   </div>
   <dialog id="subjectDialog" class="subject-dialog">
@@ -304,6 +304,6 @@
   </template>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <script>window.EDUO_API_BASE_URL = "https://eduo-chat.anita240919.workers.dev";</script>
-  <script src="app.js?v=device-choice-20261214"></script>
+  <script src="app.js?v=full-reset-20261214"></script>
 </body>
 </html>
