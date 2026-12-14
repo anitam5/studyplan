@@ -1220,23 +1220,11 @@
     }
     if (["mobile", "desktop"].includes(deviceMode)) applyDeviceMode(deviceMode);
 
-    if (completed) {
-      document.body.classList.remove("device-choice-open");
-      document.body.classList.add("intro-open");
-      $("#deviceChoice").hidden = true;
-      $("#nexiWelcome").hidden = false;
-      $("#appShell").inert = true;
-      welcomeStarted = true;
-      startWelcomeIntro();
-      return;
-    }
-
-    if (["mobile", "desktop"].includes(deviceMode)) {
-      document.body.classList.remove("device-choice-open");
-      $("#deviceChoice").hidden = true;
-      $("#nexiWelcome").hidden = false;
-      welcomeStarted = true;
-      startWelcomeIntro();
+    if (completed || ["mobile", "desktop"].includes(deviceMode)) {
+      document.body.classList.remove("intro-open");
+      $("#nexiWelcome").hidden = true;
+      welcomeStarted = false;
+      openDeviceChoice();
     }
   }
 
