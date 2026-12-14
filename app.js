@@ -885,7 +885,15 @@
     resume.className = "button button-primary";
     resume.textContent = "Kontynuuj tę rozmowę";
     resume.addEventListener("click", () => resumeArchivedConversation(selected.id));
-    heading.append(title, resume);
+    const remove = document.createElement("button");
+    remove.type = "button";
+    remove.className = "button button-quiet archive-delete-button";
+    remove.textContent = "Usuń rozmowę";
+    remove.addEventListener("click", () => deleteArchivedConversation(selected.id));
+    const actions = document.createElement("div");
+    actions.className = "archive-preview-actions";
+    actions.append(resume, remove);
+    heading.append(title, actions);
     const transcript = document.createElement("div");
     transcript.className = "archive-transcript";
     selected.messages.forEach((message) => {
@@ -990,6 +998,16 @@
     renderChat();
     renderArchive();
     switchView("tutor");
+  }
+
+  function deleteArchivedConversation(id) {
+    const conversation = state.chatSessions.find((item) => item.id === id);
+    if (!conversation || !window.confirm(`Usunąć rozmowę „${conversation.title}” z archiwum?`)) return;
+    state.chatSessions = state.chatSessions.filter((item) => item.id !== id);
+    if (selectedArchiveId === id) selectedArchiveId = null;
+    saveState();
+    renderArchive();
+    showToast("Usunięto rozmowę z archiwum.");
   }
 
   function switchView(name) {
@@ -1952,7 +1970,7 @@
   });
 
   loadState();
-  archiveCurrentConversation();
+  state.chatSessions = [];
   state.currentChat = createConversation();
   saveState();
   setDashboardGreeting();
