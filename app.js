@@ -1113,7 +1113,7 @@
     $("#deviceChoice").inert = false;
     $("#deviceChoice").hidden = false;
     document.body.classList.add("device-choice-open");
-    $('.device-choice-option[data-device-mode="mobile"]').focus();
+    $("#deviceChoiceTitle").focus();
   }
 
   function applyDeviceMode(mode) {
